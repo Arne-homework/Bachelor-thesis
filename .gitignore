@@ -1,0 +1,14 @@
+
+
+#emacs temp files
+*~
+
+
+*#
+
+#cmake directories
+CMakeFiles
+build
+
+#utility script
+cmake_command.sh
