@@ -14,15 +14,21 @@ set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 
 set(CMAKE_CUDA_ARCHITECTURES 50 52 60 61 70 72 75 80 86 87 89 90 )
 
+add_library(range_v3 INTERFACE IMPORTED)
+set_target_properties(range_v3 PROPERTIES 
+    INTERFACE_INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/range-v3/include")
+
 
 
 
 # These tests can use the Catch2-provided main
-add_executable(tests src/basic_sort.cu
-		     tests/test.cpp
+add_executable(tests tests/test.cpp
 		     tests/basic_sort_test.cpp
+		     src/basic_sort.cu
                      )
 
-target_include_directories(tests PRIVATE include)
+target_include_directories(tests PUBLIC include)
 
 target_link_libraries(tests PRIVATE Catch2::Catch2WithMain)
+
+target_link_libraries(tests PRIVATE range_v3)

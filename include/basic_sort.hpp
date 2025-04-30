@@ -8,14 +8,14 @@ namespace prattsort {
    *
    *
    */
-  void basic_sort(std::vector<float>& host_list);
-
+  void basic_sort(std::vector<float>& );
+  
   /** @brief implements a basic_sort pass
    *
    * internal, here for testing
    *
    */
-  // void basic_sort_pass()
+  void basic_sort_pass(float* device_list, std::size_t size, std::size_t gap);
   
 }
 
