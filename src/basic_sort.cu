@@ -4,8 +4,8 @@
 #include <exception>
 
 
-#include "basic_sort.hpp"
-
+#include "prattsort/basic_sort.hpp"
+#include "private/basic_sort.hpp"
 
 // from the cuda tutorial
 #define MAX_THREADS_PER_BLOCK 1024 

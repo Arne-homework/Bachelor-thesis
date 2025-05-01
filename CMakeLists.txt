@@ -26,6 +26,7 @@ add_executable(tests tests/test.cpp
 		     tests/basic_sort_test.cpp
 		     src/basic_sort.cu
 		     src/optimized_sort.cu
+		     test_utility/fill_sort.cpp
                      )
 
 target_include_directories(tests PUBLIC include)
