@@ -3,7 +3,7 @@
 #include <random>
 #include <range/v3/all.hpp>
 #include "basic_sort.hpp"
-
+#include "optimized_sort.hpp"
 
 
 void random_fill(std::vector<float>& list, int seed){
@@ -52,4 +52,12 @@ TEST_CASE("test basic_sort","[basic_sort]"){
   CHECK(list[1] == 2.0);
   CHECK(list[2] == 3.0);
   CHECK(list[3] == 4.0);
+}
+
+
+TEST_CASE("test optimized_sort", "[optimized_sort]" ){
+  std::vector<float> list{4.0f,3.0f,2.0f,1.0f};
+  using namespace prattsort;
+  optimized_sort(list);
+
 }

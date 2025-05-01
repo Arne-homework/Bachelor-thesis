@@ -25,6 +25,7 @@ set_target_properties(range_v3 PROPERTIES
 add_executable(tests tests/test.cpp
 		     tests/basic_sort_test.cpp
 		     src/basic_sort.cu
+		     src/optimized_sort.cu
                      )
 
 target_include_directories(tests PUBLIC include)

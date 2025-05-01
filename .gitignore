@@ -4,6 +4,7 @@
 *~
 
 
+#vi temp files
 *#
 
 #cmake directories
@@ -12,3 +13,7 @@ build
 
 #utility script
 cmake_command.sh
+
+
+# deleted files I keep for reference.
+*_save
