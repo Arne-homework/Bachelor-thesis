@@ -68,7 +68,6 @@ namespace prattsort{
     
   }
 
-  
   void __global__ sort_extracted_subsequence(float* list,
 					     int list_size,
 					     int*gaps,
@@ -78,7 +77,7 @@ namespace prattsort{
     int in_block_id =threadIdx.x ;
     // int block_size =  blockDim.x ; // the number of threads in a block
     // we use shared memory as a manually managed buffer
-     __shared__ float buffer[12*1024];
+    extern __shared__ float buffer[];
     if(threadid < nsequences){
       int nmax_elements_in_sequence = (list_size+nsequences-1)/nsequences; // maximum number of elements any thread can have in the sequence
       // each thread has a dedicated area in the buffer.
@@ -121,6 +120,8 @@ namespace prattsort{
 
     constexpr int nblocks = (base_gap+nthreads_per_block-1)/nthreads_per_block;
 
+    int shared_memory_per_block = 48*1024;
+    
     std::array<int,9> host_gap_list{9,12,6,3,16,8,4,2,1};
     auto device_gap_list_uptr = allocate_device_memory2<int>(host_gap_list.size());
 
@@ -130,11 +131,14 @@ namespace prattsort{
       throw bad_cuda_copy();
     }
     
-    sort_extracted_subsequence<<<nblocks,nthreads_per_block>>>(list,
-							       size,
-							       device_gap_list_uptr.get(),
-							       host_gap_list.size(),
-							       base_gap);
+    sort_extracted_subsequence<<<nblocks,
+      nthreads_per_block,
+      shared_memory_per_block
+      >>>(list,
+	  size,
+	  device_gap_list_uptr.get(),
+	  host_gap_list.size(),
+	  base_gap);
     
   
     
@@ -149,6 +153,7 @@ namespace prattsort{
     constexpr int base_gap = 27;
 
     constexpr int nblocks = (base_gap+256-1)/256;
+    int shared_memory_per_block = 48*1024;
 
     std::array<int,14> host_gap_list{32,16,24,8,36,12,4,18,6,2,27,9,3,1};
     auto device_gap_list_uptr = allocate_device_memory2<int>(host_gap_list.size());
@@ -159,11 +164,13 @@ namespace prattsort{
       throw bad_cuda_copy();
     }
     
-    sort_extracted_subsequence<<<nblocks,nthreads_per_block>>>(list,
-							       size,
-							       device_gap_list_uptr.get(),
-							       host_gap_list.size(),
-							       base_gap);
+    sort_extracted_subsequence<<<nblocks,
+      nthreads_per_block,
+      shared_memory_per_block>>>(list,
+				 size,
+				 device_gap_list_uptr.get(),
+				 host_gap_list.size(),
+				 base_gap);
     
   }
 
