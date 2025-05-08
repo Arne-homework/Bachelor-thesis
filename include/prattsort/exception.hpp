@@ -12,6 +12,16 @@ namespace prattsort{
    */
   class bad_device_dealloc: std::exception{
   };
+
+  /** @brief exception to denote, that a copy (either to the device or from it) failed.
+   */
+  class bad_cuda_copy: std::exception{
+  };
+
+  /** @brief an exception denoting that the implementation is not prepared to handle an input of this size 
+   */
+  class unhandled_size: std::exception{
+  };
 }
 
 #endif //PRATTSORT_PRATTSORT_EXCEPTION_HPP

@@ -34,11 +34,11 @@ namespace prattsort{
     std::size_t next(){
       std::size_t ret_val = this->next_pass_;
       // 0 indicates an exhausted generator.
-      if(this->next_pass_==0){
+      if(this->next_pass_== 0){
 	throw std::exception();//"PassGenerator is Exhausted";
-      }	else if (this->next_pass_ ==1){
+      }	else if (this->next_pass_ == 1){
 	this->next_pass_ = 0;
-      } else if (this->next_pass_%2 ==0){
+      } else if (this->next_pass_%2 == 0){
 	//if we can go to the left, go to the left.
 	this->next_pass_ = this->next_pass_ /2; 
       } else {

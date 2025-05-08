@@ -12,7 +12,23 @@ namespace prattsort {
   public:
     void sort(std::vector<float>& host_list);
 
-    //    static OptimizedSorter create_sorter(); 
+
+    
+  private:
+    void sort_extracted_sequence(float* device_list, int size);
+
+
+    
+    void sort_internal(float* device_list, int size);
+
+
+    
+    void sort_internal_GF_GTX_1060_1000(float* device_list, int size);
+   
+    
+    //    static OptimizedSorter create_sorter();
+
+    
   };
 }
 

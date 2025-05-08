@@ -1,9 +1,13 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cassert>
+
+#include <fstream>
+#include <iostream>
+#include <string>
+
 #include "prattsort/basic_sort.hpp"
 #include "prattsort/optimized_sort.hpp"
 #include "utility/fill_sort.hpp"
-
 
 
 
@@ -34,11 +38,27 @@ TEST_CASE("test basic_sort","[basic_sort]"){
   CHECK(list[3] == 4.0);
 }
 
+const std::string output_filename{"save.test"};
+
 
 TEST_CASE("test optimized_sort", "[optimized_sort]" ){
-  std::vector<float> list{4.0f,3.0f,2.0f,1.0f};
+  constexpr int nelements = 1000; // OptimizedSorter implements only for few array sizes
   using namespace prattsort;
+  using namespace prattsort_utility;
+
+  
+  std::vector<float> list(nelements);
+  random_fill(list, 45345612);
+  std::vector<float> list_copy(list);
+  nsort_macro_tile(list_copy.data(), list_copy.size(), 27,27);
+
   OptimizedSorter sorter{};
   sorter.sort(list);
+
+  
+  for(int ielement=0; ielement<list.size() ; ielement++){
+    CAPTURE(ielement);
+    CHECK(list[ielement]==list_copy[ielement]);
+  }
 
 }
