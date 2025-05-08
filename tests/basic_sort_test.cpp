@@ -41,7 +41,7 @@ TEST_CASE("test basic_sort","[basic_sort]"){
 const std::string output_filename{"save.test"};
 
 
-TEST_CASE("test optimized_sort", "[optimized_sort]" ){
+TEST_CASE("test optimized_sort with 1000 elements", "[optimized_sort]" ){
   constexpr int nelements = 1000; // OptimizedSorter implements only for few array sizes
   using namespace prattsort;
   using namespace prattsort_utility;
@@ -51,6 +51,30 @@ TEST_CASE("test optimized_sort", "[optimized_sort]" ){
   random_fill(list, 45345612);
   std::vector<float> list_copy(list);
   nsort_macro_tile(list_copy.data(), list_copy.size(), 27,27);
+
+  OptimizedSorter sorter{};
+  sorter.sort(list);
+
+  
+  for(int ielement=0; ielement<list.size() ; ielement++){
+    CAPTURE(ielement);
+    CHECK(list[ielement]==list_copy[ielement]);
+  }
+
+}
+
+
+TEST_CASE("test optimized_sort with 1000000 elements", "[optimized_sort]" ){
+  constexpr int nelements = 1000000; // OptimizedSorter implements only for few array sizes
+  using namespace prattsort;
+  using namespace prattsort_utility;
+
+  constexpr int base_gap = 3*3*3*3*3 * 3*3*3*3*3 * 3;
+
+  std::vector<float> list(nelements);
+  random_fill(list, 45345612);
+  std::vector<float> list_copy(list);
+  nsort_macro_tile(list_copy.data(), list_copy.size(), base_gap,base_gap);
 
   OptimizedSorter sorter{};
   sorter.sort(list);

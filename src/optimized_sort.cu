@@ -10,7 +10,6 @@
 #include "prattsort/optimized_sort.hpp"
 #include "prattsort/exception.hpp"
 
-#define THREADS_PER_BLOCK 256
 
 namespace prattsort{
   template<class value_t>
@@ -115,14 +114,41 @@ namespace prattsort{
   }
 
 
+  void OptimizedSorter::sort_internal_GF_GTX_1060_1000000(float*list, int size){
 
+    constexpr int nthreads_per_block =  256;
+    constexpr int base_gap = 3*3*3*3*3 * 3*3*3*3*3 * 3;
+
+    constexpr int nblocks = (base_gap+nthreads_per_block-1)/nthreads_per_block;
+
+    std::array<int,9> host_gap_list{9,12,6,3,16,8,4,2,1};
+    auto device_gap_list_uptr = allocate_device_memory2<int>(host_gap_list.size());
+
+    cudaError_t err = cudaMemcpy(device_gap_list_uptr.get(), host_gap_list.data(), host_gap_list.size()*sizeof(int), cudaMemcpyHostToDevice);
+
+    if (err != cudaSuccess) {
+      throw bad_cuda_copy();
+    }
+    
+    sort_extracted_subsequence<<<nblocks,nthreads_per_block>>>(list,
+							       size,
+							       device_gap_list_uptr.get(),
+							       host_gap_list.size(),
+							       base_gap);
+    
+  
+    
+  }
+
+
+  
   void OptimizedSorter::sort_internal_GF_GTX_1060_1000(float* list, int size){
+
+    // constexpr int max_shared_memory_per_block =  48*1024;
     constexpr int nthreads_per_block =  256;
     constexpr int base_gap = 27;
 
     constexpr int nblocks = (base_gap+256-1)/256;
-
-    // constexpr int max_shared_memory_per_block =  48*1024;
 
     std::array<int,14> host_gap_list{32,16,24,8,36,12,4,18,6,2,27,9,3,1};
     auto device_gap_list_uptr = allocate_device_memory2<int>(host_gap_list.size());
@@ -146,7 +172,9 @@ namespace prattsort{
   void OptimizedSorter::sort_internal(float* device_list, int size){
     if(size == 1000){
       sort_internal_GF_GTX_1060_1000(device_list, 1000);
-    }else{
+    }else if (size == 1000000){
+      sort_internal_GF_GTX_1060_1000000(device_list, 1000000);
+    } else {
       throw unhandled_size();
     }
 
