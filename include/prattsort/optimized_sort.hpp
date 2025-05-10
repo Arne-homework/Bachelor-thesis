@@ -17,11 +17,11 @@ namespace prattsort {
   private:
     void sort_extracted_sequence(float* device_list, int size);
 
-
+    void sort_extracted_subsequence_m(float* list, int size, int base_gap, std::vector<int> gaps, int nthreads_per_block, int shared_memory );
     
     void sort_internal(float* device_list, int size);
 
-
+    
     
     void sort_internal_GF_GTX_1060_1000(float* device_list, int size);
    
