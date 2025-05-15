@@ -12,38 +12,9 @@
 
 
 namespace prattsort{
-  template<class value_t>
-  struct DeviceMemoryFreer{
-    void operator()(value_t* ptr) {
-      cudaError_t err = cudaFree(ptr);
-      //      if (err!= cudaSuccess){
-      // throw bad_device_dealloc();
-      // }
-    }
-    
-  };
-
-
-  
-  // using a custom unique pointer to automatically
-  // free device allocated memory
-  template<class value_t>
-  using device_uptr_t =  std::unique_ptr<value_t, DeviceMemoryFreer<value_t>>;
 
 
 
-  // function to allocate memory on the device
-  template<class value_t>
-  device_uptr_t<value_t> allocate_device_memory2(int n_elements){
-    value_t *device_memory = NULL;
-    cudaError_t err = cudaMalloc((void **)&device_memory
-				 , n_elements*sizeof(value_t));
-    
-    if (err != cudaSuccess) {
-      throw bad_device_alloc();
-    }
-    return device_uptr_t<value_t>(device_memory);
-  };
 
 
 
@@ -59,7 +30,7 @@ namespace prattsort{
 
 
   //// sort an extracted subsequence by a specific gap
-  void __device__ device_sort_extracted_subsequence_by_gap(float* list,
+ void __device__ device_sort_extracted_subsequence_by_gap(float* list,
 							   int gap,
 							   int nelements_in_sequence,
 							   int nmax_elements_in_sequence){

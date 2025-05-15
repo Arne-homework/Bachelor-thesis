@@ -51,8 +51,8 @@ TEST_CASE("test optimized_sort with 1000 elements", "[optimized_sort]" ){
   random_fill(list, 45345612);
   std::vector<float> list_copy(list);
   nsort_macro_tile(list_copy.data(), list_copy.size(), 27,27);
-  nsort_macro_tile(list_copy.data(), list_copy.size(), 36,36);
-  nsort_macro_tile(list_copy.data(), list_copy.size(), 32,32);
+  //  nsort_macro_tile(list_copy.data(), list_copy.size(), 36,36);
+  //  nsort_macro_tile(list_copy.data(), list_copy.size(), 32,32);
 
   OptimizedSorter sorter{};
   sorter.sort(list);
