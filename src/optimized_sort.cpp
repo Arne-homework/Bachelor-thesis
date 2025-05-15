@@ -87,7 +87,6 @@ namespace prattsort{
       
   
   void OptimizedSorter::sort_internal(prattsort::optsort::SerialSorterImplementation& sorter){
-    std::cout << sorter.list_size() << std::endl;
     if(sorter.list_size() == 30){
       sort_internal_GF_GTX_1060_30(sorter);
     }else if(sorter.list_size() == 1000){

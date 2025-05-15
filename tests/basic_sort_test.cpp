@@ -1,7 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cassert>
 
-#include <fstream>
 #include <iostream>
 #include <string>
 

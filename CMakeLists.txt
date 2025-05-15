@@ -22,6 +22,7 @@ set_target_properties(range_v3 PROPERTIES
 # These tests can use the Catch2-provided main
 add_executable(tests tests/test.cpp
 		     tests/basic_sort_test.cpp
+		     tests/serial_sorter_implementation.cpp
 		     src/basic_sort.cu
 		     src/optimized_sort.cpp
 		     src/serial_sorter_implementation.cu
