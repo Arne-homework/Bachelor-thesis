@@ -1,4 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+
 #include <cassert>
 
 #include <iostream>
@@ -17,7 +19,9 @@ TEST_CASE("test serial_sorter_implementation with 30 elements", "[serial_sorter_
 
   constexpr int nelements = 30; 
   std::vector<float> list(nelements);
-  random_fill(list, 45345612);
+  const int seed = GENERATE(4243414, 784323,998234);
+  CAPTURE(seed);
+  random_fill(list, seed);
   std::vector<float> list_copy(list);
   nsort_macro_tile(list_copy.data(), list_copy.size(), 9,9);
   nsort_macro_tile(list_copy.data(), list_copy.size(), 6,6);
@@ -44,9 +48,35 @@ TEST_CASE("test serial_sorter_implementation with 30 elements", "[serial_sorter_
     
 
   SECTION("test sort_large_plow_convex_convex"){
-    nsort_macro_tile(list_copy.data()+5,21, 3,3);
-    nsort_macro_tile(list_copy.data()+8,15, 2,2);
-    nsort_macro_tile(list_copy.data()+10,11, 1,1);
+    const int macro_tile_length =10;
+    const int macro_tile_start = 10;
+    {
+      const int l3ordered_start=macro_tile_start-(3+2+1);
+      const int l3ordered_length = macro_tile_length + (3+2+1)*2;
+      nsort_macro_tile(list_copy.data()+l3ordered_start ,
+		       l3ordered_length,
+		       3,3);
+    }
+    {
+      // 
+      const int l2ordered_start=macro_tile_start-(2+1);
+      const int l2ordered_length = macro_tile_length + (2+1)*2;
+      nsort_macro_tile(list_copy.data()+l2ordered_start ,
+		       l2ordered_length,
+		       2,2);
+    }
+    {
+      // the first element of the macro tile is the first element that is fully
+      // 1-ordered, therefore it has to be conditionally exchanged with the element before.
+      // therefore we need to start sorting at one before the start of the macro tile
+      // same at the end of the macro_tile. 
+      const int l1ordered_start=macro_tile_start-(1);
+      const int l1ordered_length = macro_tile_length + (1)*2;
+      nsort_macro_tile(list_copy.data()+l1ordered_start ,
+		       l1ordered_length,
+		       1,1);
+    }
+    
     {
       std::vector<int> gaps{3,2,1};
       std::vector<int> macro_tile_starts{10};

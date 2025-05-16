@@ -143,21 +143,16 @@ namespace prattsort{
 				 int * isection_next_unload,
 				 int section_length){
       if(ngaps>0){
-	for(int i=0; i<gaps[0] ; i++){
-	  load_element(list_next_load, base_gap, buffer, isection_next_load, section_length);
-	}
-	for(int imax_gap=1; imax_gap<ngaps; imax_gap++){
-	  for(int i=0; i<gaps[imax_gap-1]; i++){
+	for(int imax_gap=0; imax_gap<ngaps; imax_gap++){
+	  for(int i=0; i<gaps[imax_gap]; i++){
 	    load_element(list_next_load, base_gap, buffer, isection_next_load, section_length);
-	    multiple_ce( buffer, isection_next_load, section_length, gaps, imax_gap);
-
-	    store_element(list_next_unload, base_gap, buffer, isection_next_unload, section_length);
-	   
+	    multiple_ce( buffer, isection_next_load, section_length, gaps, imax_gap);	   
 	  }
 	  for(int i=0; i<gaps[imax_gap]; i++){
 	    load_element(list_next_load, base_gap, buffer, isection_next_load, section_length);
-	    multiple_ce( buffer, isection_next_load, section_length, gaps, imax_gap);
+	    multiple_ce( buffer, isection_next_load, section_length, gaps, imax_gap+1);
 
+	    store_element(list_next_unload, base_gap, buffer, isection_next_unload, section_length);
 	   
 	  }
 	}
@@ -236,7 +231,7 @@ namespace prattsort{
 	float* list_next_unload = (list
 				   +start_offset
 				   +ithread
-				   -(plow_footprint-gaps[ngaps-1])*base_gap
+				   -(plow_footprint)*base_gap
 				   ); 
 	float* list_next_load = list_next_unload;
       
