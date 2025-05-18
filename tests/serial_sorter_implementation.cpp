@@ -13,7 +13,7 @@
 
 
 
-TEST_CASE("test serial_sorter_implementation with 30 elements", "[serial_sorter_implementation]"){
+TEST_CASE("test SerialSorterImplementation with 30 elements", "[serial_sorter_implementation]"){
   using namespace prattsort::optsort;
   using namespace prattsort_utility;
 
@@ -99,5 +99,31 @@ TEST_CASE("test serial_sorter_implementation with 30 elements", "[serial_sorter_
       CHECK(list[ielement]==list_copy[ielement]);
     }
   }
+  SECTION("test sort_large_plow_blocked_blocked"){
+    nsort_macro_tile(list_copy.data() ,
+		     30,
+		     1,1);
+    {
+      std::vector<int> gaps{3,2,1};
+      std::vector<int> macro_tile_starts{0};
+      std::vector<int> macro_tile_ends{30};
+      int macro_tile_length = 30;
+      int base_gap = 1;
+      sorter.sort_large_plow_blocked_blocked(base_gap,
+					   gaps,
+					   macro_tile_starts,
+					   macro_tile_ends,
+					   macro_tile_length,
+					   32,
+					   48*1024);
+    }
 
+    
+    sorter.extract_result(list);
+    for(int ielement=0; ielement<list.size() ; ielement++){
+      CAPTURE(ielement);
+      CHECK(list[ielement]==list_copy[ielement]);
+    }
+  }
+  
 }

@@ -133,6 +133,22 @@ namespace prattsort{
 
 
 
+    void __device__ advance_plow(float ** list_next_load,
+				 float ** list_next_unload,
+				 int base_gap,
+				 int * gaps, // we assume that gaps are ordered first to base_gap
+				 int   ngaps,
+				 float * buffer,
+				 int * isection_next_load,
+				 int * isection_next_unload,
+				 int section_length){
+      load_element(list_next_load, base_gap, buffer, isection_next_load, section_length);
+      multiple_ce(buffer, isection_next_load,section_length, gaps, ngaps);
+      store_element(list_next_unload, base_gap, buffer, isection_next_unload, section_length);
+    }
+
+
+
     void __device__ start_convex(float ** list_next_load,
 				 float ** list_next_unload,
 				 int base_gap,
@@ -160,20 +176,6 @@ namespace prattsort{
     }
 
 
-  
-    void __device__ advance_plow(float ** list_next_load,
-				 float ** list_next_unload,
-				 int base_gap,
-				 int * gaps, // we assume that gaps are ordered first to base_gap
-				 int   ngaps,
-				 float * buffer,
-				 int * isection_next_load,
-				 int * isection_next_unload,
-				 int section_length){
-      load_element(list_next_load, base_gap, buffer, isection_next_load, section_length);
-      multiple_ce(buffer, isection_next_load,section_length, gaps, ngaps);
-      store_element(list_next_unload, base_gap, buffer, isection_next_unload, section_length);
-    }
 
     void __device__ end_convex(float ** list_next_load,
 			       float ** list_next_unload,
@@ -195,8 +197,123 @@ namespace prattsort{
     }
 
 
+    
+    void __device__ start_blocked(float ** list_next_load,
+				  float ** list_next_unload,
+				  int base_gap,
+				  int * gaps, // we assume that gaps are ordered first to base_gap
+				  int   ngaps,
+				  float * buffer,
+				  int * isection_next_load,
+				  int * isection_next_unload,
+				  int section_length){
+      if(ngaps>0){
+	for(int imax_gap=0; imax_gap<ngaps; imax_gap++){
+	  for(int i=0; i<gaps[imax_gap]; i++){
+	    load_element(list_next_load, base_gap, buffer, isection_next_load, section_length);
+	    multiple_ce( buffer, isection_next_load, section_length, gaps, imax_gap);	   
+	  }
+	}
+      }
+    }
 
-    void __global__ g_sort_large_plow_convex_convex(float* list,
+
+
+    void __device__ end_blocked(float ** list_next_load,
+			       float ** list_next_unload,
+			       int base_gap,
+			       int * gaps, // we assume that gaps are ordered first to base_gap
+			       int   ngaps,
+			       float * buffer,
+			       int * isection_next_load,
+			       int * isection_next_unload,
+			       int section_length,
+			       int plow_length){
+      int plow_end= isection_next_load[0];
+      for(int imin_gap=0; imin_gap<ngaps; imin_gap++){
+	plow_end -= gaps[imin_gap];
+	for(int i=0; i<gaps[imin_gap]; i++){
+	  plow_end +=1;
+	  multiple_ce( buffer, &plow_end, section_length, gaps+(imin_gap+1), ngaps-(imin_gap+1));	   
+	  store_element(list_next_unload,
+			base_gap,
+			buffer,
+			isection_next_unload,
+			section_length);
+	}
+      }
+    }
+
+
+
+    void __global__ sort_large_plow_blocked_blocked(float* list,
+						  int* macro_tile_start_offsets, // offset of the start of the macro_tile in list
+						  // convex algorithms access the list well outside the start of the macro tile.
+						  int* macro_tile_end_offsets,
+						  int max_macro_tile_length_micro_tiles,
+						  int  base_gap,
+						  int* gaps,
+						  int  ngaps
+						  ){
+    
+      extern __shared__ float buffer [];
+
+      int imacro_tile = blockIdx.y; //index of the macro_tile this thread block is assigned to. 
+      int ithread = threadIdx.x + blockDim.x*blockIdx.x; // index of the thread in the micro tile
+      int ithread_in_block = threadIdx.x; // index of the thread in the block.
+      int start_offset = macro_tile_start_offsets[imacro_tile]+ithread; // start offset of the macro_tile 
+
+      if(ithread<base_gap){
+	int plow_footprint = calculate_plow_footprint(gaps,ngaps); // footprint of the plow in cache.
+
+	// as the plow is advanced by first loading a new element,
+	// the needed size in buffer is one larger than the plow footprint
+	int required_section_size = plow_footprint + 1;
+	int buffer_section_size = ((required_section_size + 32 - 1)/32)*32 +1; // the buffer is split into section (1 section per thread)
+	// to avoid bank conflicts we make sure we round up to the next multiple of the number of banks (32)
+	// and then add 1
+	float* section_base     =  buffer+ buffer_section_size*ithread_in_block;
+	int ibuffer_next_unload = 0;
+	int ibuffer_next_load   = 0;
+ 
+	float* list_next_unload = list + start_offset + ithread;
+	float* list_next_load = list_next_unload;
+      
+	start_blocked(&list_next_load,
+		      &list_next_unload,
+		      base_gap,
+		      gaps,
+		      ngaps,
+		      section_base,
+		      &ibuffer_next_load,
+		      &ibuffer_next_unload,
+		      buffer_section_size);
+	for (int istep=0; istep < max_macro_tile_length_micro_tiles-plow_footprint ; istep++){
+	  advance_plow(&list_next_load,
+		       &list_next_unload,
+		       base_gap,
+		       gaps,
+		       ngaps,
+		       section_base,
+		       &ibuffer_next_load,
+		       &ibuffer_next_unload,
+		       buffer_section_size);
+	}
+	end_blocked(&list_next_load,
+		    &list_next_unload,
+		    base_gap,
+		    gaps,
+		    ngaps,
+		    section_base,
+		    &ibuffer_next_load,
+		    &ibuffer_next_unload,
+		    buffer_section_size,
+		    plow_footprint);
+      }
+    }
+      
+						    
+    void __global__ sort_large_plow_convex_convex(float* list,
 						  int* macro_tile_start_offsets, // offset of the start of the macro_tile in list
 						  // convex algorithms access the list well outside the start of the macro tile.
 						  int* macro_tile_end_offsets,
@@ -296,6 +413,7 @@ namespace prattsort{
     };
 
     
+
     void SerialSorterImplementation::sort_large_plow_convex_convex(int base_gap,
 								   std::vector<int>& gaps,
 								   std::vector<int>& macro_tile_starts,
@@ -325,7 +443,52 @@ namespace prattsort{
 	throw bad_cuda_copy();
       }
    
-      g_sort_large_plow_convex_convex<<<nblocks,
+      optsort::sort_large_plow_convex_convex<<<nblocks,
+	nthreads_per_block,
+	shared_memory
+	>>>(this->list_uptr_.get(),
+	    device_macro_tile_start_offsets_uptr.get(),
+	    device_macro_tile_end_offsets_uptr.get(),
+	    max_macro_tile_length_micro_tiles,
+	    base_gap,
+	    device_gap_list_uptr.get(),
+	    gaps.size()
+	    );
+
+    }
+
+
+
+    void SerialSorterImplementation::sort_large_plow_blocked_blocked(int base_gap,
+								     std::vector<int>& gaps,
+								     std::vector<int>& macro_tile_starts,
+								     std::vector<int>& macro_tile_ends,
+								     int max_macro_tile_length_micro_tiles,
+								     int nthreads_per_block,
+								     int shared_memory
+								     ){
+      int nblocks = (base_gap+nthreads_per_block-1)/nthreads_per_block;
+      auto device_macro_tile_start_offsets_uptr = optsort::allocate_device_memory<int>(macro_tile_starts.size());
+      auto device_macro_tile_end_offsets_uptr = optsort::allocate_device_memory<int>(macro_tile_ends.size());
+      auto device_gap_list_uptr = optsort::allocate_device_memory<int>(gaps.size());
+      cudaError_t err;
+      err = cudaMemcpy(device_gap_list_uptr.get(), gaps.data(), gaps.size()*sizeof(int), cudaMemcpyHostToDevice);
+
+      if (err != cudaSuccess) {
+	throw bad_cuda_copy();
+      }
+      err = cudaMemcpy(device_macro_tile_start_offsets_uptr.get(), macro_tile_starts.data(), macro_tile_starts.size()*sizeof(int), cudaMemcpyHostToDevice);
+
+      if (err != cudaSuccess) {
+	throw bad_cuda_copy();
+      }
+      err = cudaMemcpy(device_macro_tile_end_offsets_uptr.get(), macro_tile_ends.data(), macro_tile_ends.size()*sizeof(int), cudaMemcpyHostToDevice);
+
+      if (err != cudaSuccess) {
+	throw bad_cuda_copy();
+      }
+   
+      optsort::sort_large_plow_blocked_blocked<<<nblocks,
 	nthreads_per_block,
 	shared_memory
 	>>>(this->list_uptr_.get(),
