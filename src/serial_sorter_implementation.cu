@@ -52,7 +52,7 @@ namespace prattsort{
 	// each thread has a dedicated area in the buffer.
 	// the start of each area is at a multiple of 33 (number of banks+1)
 	// to avoid bank conflicts
-	int in_buffer_offset = ((nmax_elements_in_sequence +33-1)/33)*33*in_block_id;
+	int in_buffer_offset = (((nmax_elements_in_sequence +32-1)/32)*32+1)*in_block_id;
 	int nelements_in_sequence = 0;
 	//load the elements into buffer
 	for (int i =0 ; i< nmax_elements_in_sequence; i++){
@@ -60,7 +60,8 @@ namespace prattsort{
 	  if(src <  list_size){
 	    nelements_in_sequence ++;
 	    int dst = in_buffer_offset + i;
-	    buffer[dst] = list[src]; // copy element from memory into shared memory	  
+	    float tmp = list[src];
+	    buffer[dst] = tmp; // copy element from memory into shared memory	  
 	  }
 	}
 
@@ -269,7 +270,7 @@ namespace prattsort{
 	// as the plow is advanced by first loading a new element,
 	// the needed size in buffer is one larger than the plow footprint
 	int required_section_size = plow_footprint + 1;
-	int buffer_section_size = ((required_section_size + 32 - 1)/32)*32 +1; // the buffer is split into section (1 section per thread)
+	int buffer_section_size = ((required_section_size-1 + 32 - 1)/32)*32 +1; // the buffer is split into section (1 section per thread)
 	// to avoid bank conflicts we make sure we round up to the next multiple of the number of banks (32)
 	// and then add 1
 	float* section_base     =  buffer+ buffer_section_size*ithread_in_block;

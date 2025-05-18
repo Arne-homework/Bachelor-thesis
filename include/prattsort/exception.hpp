@@ -6,16 +6,25 @@ namespace prattsort{
  /** @brief exception to denote, that an allocation of device memory failed.
    */
   class bad_device_alloc: std::exception{
+    const char* what()const noexcept{
+      return "bad_device_alloc";
+    }
   };
 
   /** @brief exception to denote, that a deallocation of device memory failed.
    */
   class bad_device_dealloc: std::exception{
+    const char* what()const noexcept{
+      return "bad_device_dealloc";
+    }
   };
 
   /** @brief exception to denote, that a copy (either to the device or from it) failed.
    */
   class bad_cuda_copy: std::exception{
+    const char* what()const noexcept{
+      return "bad_cuda_copy";
+    }
   };
 
   /** @brief an exception denoting that the implementation is not prepared to handle an input of this size 

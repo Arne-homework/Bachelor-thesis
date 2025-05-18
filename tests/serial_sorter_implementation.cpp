@@ -13,6 +13,91 @@
 
 
 
+TEST_CASE("test SerialSorterImplementation with 1_000_000 elements", "[serial_sorter_implementation]"){
+  using namespace prattsort::optsort;
+  using namespace prattsort_utility;
+  constexpr int nelements = 1000000; 
+  std::vector<float> list(nelements);
+  const int seed = GENERATE(4243414);
+  CAPTURE(seed);
+  random_fill(list, seed);
+  std::vector<float> list_copy(list);
+  nsort_macro_tile(list_copy.data(), list_copy.size(), 6561,6561);
+  nsort_macro_tile(list_copy.data(), list_copy.size(), 5184,5184);
+
+  auto sorter = SerialSorterImplementation::create(list);
+
+  {
+    std::vector<int> gaps{1*3*3*3*3,
+			  1*3*3*3*2*2,
+			  1*3*3*3*2,
+			  1*3*3*3,
+			  1*3*3*2*2*2*2,
+			  1*3*3*2*2*2,
+			  1*3*3*2*2,
+			  1*3*3*2,
+			  1*3*3,
+			  1*3*2*2*2*2*2,
+			  1*3*2*2*2*2,
+			  1*3*2*2*2,
+			  1*3*2*2,
+			  1*3*2,
+			  1*3,
+			  1*2*2*2*2*2*2*2,
+			  1*2*2*2*2*2*2,
+			  1*2*2*2*2*2,
+			  1*2*2*2*2,
+			  1*2*2*2,
+			  1*2*2,
+			  1*2,
+			  1,
+			  
+    };
+    int base_gap=3*3*3*3*3 *3*3*3;
+    sorter.sort_extracted_subsequence(base_gap,
+				      gaps,
+				      32,
+				      48*1024);
+  }
+  {
+    std::vector<int> gaps{1*3*3*3*2*2,
+			  1*3*3*3*2,
+			  1*3*3*3,
+			  1*3*3*2*2*2*2,
+			  1*3*3*2*2*2,
+			  1*3*3*2*2,
+			  1*3*3*2,
+			  1*3*3,
+			  1*3*2*2*2*2*2*2,
+			  1*3*2*2*2*2*2,
+			  1*3*2*2*2*2,
+			  1*3*2*2*2,
+			  1*3*2*2,
+			  1*3*2,
+			  1*3,
+			  1*2*2*2*2*2*2*2,
+			  1*2*2*2*2*2*2,
+			  1*2*2*2*2*2,
+			  1*2*2*2*2,
+			  1*2*2*2,
+			  1*2*2,
+			  1*2,
+			  1,
+			  
+    };
+    int base_gap= 3*3*3*3 *2*2*2*2*2*2;
+    sorter.sort_extracted_subsequence(base_gap,
+				      gaps,
+				      32,
+				      48*1024);
+  }
+  sorter.extract_result(list);
+  for(int ielement=0; ielement<list.size() ; ielement++){
+    CAPTURE(ielement);
+    CHECK(list[ielement]==list_copy[ielement]);
+  }  
+}
+
 TEST_CASE("test SerialSorterImplementation with 30 elements", "[serial_sorter_implementation]"){
   using namespace prattsort::optsort;
   using namespace prattsort_utility;
