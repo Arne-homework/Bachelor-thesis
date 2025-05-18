@@ -24,6 +24,7 @@ TEST_CASE("test SerialSorterImplementation with 1_000_000 elements", "[serial_so
   std::vector<float> list_copy(list);
   nsort_macro_tile(list_copy.data(), list_copy.size(), 6561,6561);
   nsort_macro_tile(list_copy.data(), list_copy.size(), 5184,5184);
+  nsort_macro_tile(list_copy.data(), list_copy.size(), 512,512);
 
   auto sorter = SerialSorterImplementation::create(list);
 
@@ -91,6 +92,65 @@ TEST_CASE("test SerialSorterImplementation with 1_000_000 elements", "[serial_so
 				      32,
 				      48*1024);
   }
+  {
+    std::vector<int> gaps{1*3*3*3*2*2*2,
+			  1*3*3*3*2*2,
+			  1*3*3*3*2,
+			  1*3*3*3,
+			  1*3*3*2*2*2*2,
+			  1*3*3*2*2*2,
+			  1*3*3*2*2,
+			  1*3*3*2,
+			  1*3*3,
+			  1*3*2*2*2*2*2*2,
+			  1*3*2*2*2*2*2,
+			  1*3*2*2*2*2,
+			  1*3*2*2*2,
+			  1*3*2*2,
+			  1*3*2,
+			  1*3,
+			  1*2*2*2*2*2*2*2,
+			  1*2*2*2*2*2*2,
+			  1*2*2*2*2*2,
+			  1*2*2*2*2,
+			  1*2*2*2,
+			  1*2*2,
+			  1*2,
+			  1,
+			  
+    };
+    int base_gap= 2*2*2*2*2 *2*2*2*2*2 *2*2;
+    sorter.sort_extracted_subsequence(base_gap,
+				      gaps,
+				      32,
+				      48*1024);
+  }
+    {
+      std::vector<int> gaps{1*3*3*3*2*2,
+			    1*3*3*3*2,
+			    1*3*3*3,
+			    1*3*3*2*2,
+			    1*3*3*2,
+			    1*3*3,
+			    1*3*2*2,
+			    1*3*2,
+			    1*3,
+			    1*2*2,
+			    1*2,
+			    1
+      };
+      std::vector<int> macro_tile_starts{0};
+      std::vector<int> macro_tile_ends{static_cast<int>(sorter.list_size())};
+      int macro_tile_length = static_cast<int>(sorter.list_size());
+      int base_gap = 2*2*2*2*2 *2*2*2*2;
+      sorter.sort_large_plow_blocked_blocked(base_gap,
+					   gaps,
+					   macro_tile_starts,
+					   macro_tile_ends,
+					   macro_tile_length,
+					   32,
+					   48*1024);
+    }
   sorter.extract_result(list);
   for(int ielement=0; ielement<list.size() ; ielement++){
     CAPTURE(ielement);

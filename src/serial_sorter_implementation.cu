@@ -251,7 +251,7 @@ namespace prattsort{
 						  int* macro_tile_start_offsets, // offset of the start of the macro_tile in list
 						  // convex algorithms access the list well outside the start of the macro tile.
 						  int* macro_tile_end_offsets,
-						  int max_macro_tile_length_micro_tiles,
+						  int ignored,
 						  int  base_gap,
 						  int* gaps,
 						  int  ngaps
@@ -263,7 +263,9 @@ namespace prattsort{
       int ithread = threadIdx.x + blockDim.x*blockIdx.x; // index of the thread in the micro tile
       int ithread_in_block = threadIdx.x; // index of the thread in the block.
       int start_offset = macro_tile_start_offsets[imacro_tile]+ithread; // start offset of the macro_tile 
-
+      int macro_tile_length_micro_tiles = ((macro_tile_end_offsets[imacro_tile]
+					    - start_offset)
+					   + base_gap -1)/base_gap;
       if(ithread<base_gap){
 	int plow_footprint = calculate_plow_footprint(gaps,ngaps); // footprint of the plow in cache.
 
@@ -289,7 +291,7 @@ namespace prattsort{
 		      &ibuffer_next_load,
 		      &ibuffer_next_unload,
 		      buffer_section_size);
-	for (int istep=0; istep < max_macro_tile_length_micro_tiles-plow_footprint ; istep++){
+	for (int istep=0; istep < macro_tile_length_micro_tiles-plow_footprint ; istep++){
 	  advance_plow(&list_next_load,
 		       &list_next_unload,
 		       base_gap,
@@ -428,6 +430,7 @@ namespace prattsort{
       auto device_macro_tile_end_offsets_uptr = optsort::allocate_device_memory<int>(macro_tile_ends.size());
       auto device_gap_list_uptr = optsort::allocate_device_memory<int>(gaps.size());
       cudaError_t err;
+      
       err = cudaMemcpy(device_gap_list_uptr.get(), gaps.data(), gaps.size()*sizeof(int), cudaMemcpyHostToDevice);
 
       if (err != cudaSuccess) {

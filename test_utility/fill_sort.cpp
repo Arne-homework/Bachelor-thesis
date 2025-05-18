@@ -6,7 +6,7 @@ namespace prattsort_utility{
   void random_fill(std::vector<float>& list, int seed){
     std::mt19937_64 generator(seed);
     
-    std::uniform_int_distribution<int>  int_distribution(-100,100);
+    std::uniform_int_distribution<int>  int_distribution(-1000000,1000000);
     for(auto& element: list){
       element = static_cast<float>(int_distribution(generator));
     }
