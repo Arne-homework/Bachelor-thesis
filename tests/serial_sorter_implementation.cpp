@@ -12,6 +12,101 @@
 
 
 
+TEST_CASE("test SerialSorterImplementation with 100 elements", "[serial_sorter_implementation]"){
+  using namespace prattsort::optsort;
+  using namespace prattsort_utility;
+  constexpr int nelements = 100; 
+  std::vector<float> list(nelements);
+  const int seed = 4243414;
+  CAPTURE(seed);
+  random_fill(list, seed, nelements);
+  std::vector<float> list_copy(list);
+  //  nsort_macro_tile(list_copy.data(), list_copy.size(), 9,9);
+  //  nsort_macro_tile(list_copy.data(), list_copy.size(), 8,8); // not needed, but for clarity...
+  nsort_macro_tile(list_copy.data(), list_copy.size(), 1,1);
+
+  auto sorter = SerialSorterImplementation::create(list);
+
+  sorter.extract_result(list);
+  {
+    std::vector<int> gaps{1*3*3,
+			  1*3*2,
+			  1*3,
+			  1*2*2*2,
+			  1*2*2,
+			  1*2,
+			  1,
+			  
+    };
+    int base_gap=3*3;
+    sorter.sort_extracted_subsequence(base_gap,
+				      gaps,
+				      32,
+				      48*1024);
+  }
+  {
+    std::vector<int> gaps{1*3*2*2,
+			  1*3*2,
+			  1*3,
+			  1*2*2*2,
+			  1*2*2,
+			  1*2,
+			  1,
+			  
+    };
+    int base_gap=2*2*2;
+    sorter.sort_extracted_subsequence(base_gap,
+				      gaps,
+				      32,
+				      48*1024);
+  }
+  {
+      std::vector<int> gaps{1*3*2,
+			    1*3,
+			    1*2,
+			    1
+      };
+      std::vector<int> macro_tile_starts{0};
+      std::vector<int> macro_tile_ends{static_cast<int>(sorter.list_size())};
+      int macro_tile_length = static_cast<int>(sorter.list_size());
+      int base_gap = 2;
+      sorter.sort_large_plow_blocked_blocked(base_gap,
+					   gaps,
+					   macro_tile_starts,
+					   macro_tile_ends,
+					   macro_tile_length,
+					   32,
+					   48*1024);
+  }
+
+  {
+      std::vector<int> gaps{1*3,
+			    1
+      };
+      std::vector<int> macro_tile_starts{0};
+      std::vector<int> macro_tile_ends{static_cast<int>(sorter.list_size())};
+      int macro_tile_length = static_cast<int>(sorter.list_size());
+      int base_gap = 1;
+      sorter.sort_large_plow_blocked_blocked(base_gap,
+					     gaps,
+					     macro_tile_starts,
+					     macro_tile_ends,
+					     macro_tile_length,
+					     32,
+					     48*1024);
+  }
+
+  
+  sorter.extract_result(list);
+  for(int ielement=0; ielement<list.size() ; ielement++){
+    CAPTURE(ielement);
+    CHECK(list[ielement]==list_copy[ielement]);
+  }  
+
+}
+
+
+
 
 TEST_CASE("test SerialSorterImplementation with 1_000_000 elements", "[serial_sorter_implementation]"){
   using namespace prattsort::optsort;
@@ -125,7 +220,7 @@ TEST_CASE("test SerialSorterImplementation with 1_000_000 elements", "[serial_so
 				      32,
 				      48*1024);
   }
-    {
+  {
       std::vector<int> gaps{1*3*3*3*2*2,
 			    1*3*3*3*2,
 			    1*3*3*3,
@@ -150,7 +245,7 @@ TEST_CASE("test SerialSorterImplementation with 1_000_000 elements", "[serial_so
 					   macro_tile_length,
 					   32,
 					   48*1024);
-    }
+  }
   sorter.extract_result(list);
   for(int ielement=0; ielement<list.size() ; ielement++){
     CAPTURE(ielement);

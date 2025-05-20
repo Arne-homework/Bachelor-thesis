@@ -4,7 +4,7 @@
 
 namespace prattsort_utility{
 
-  void random_fill(std::vector<float>&, int);
+  void random_fill(std::vector<float>&, int, int scale =1000000);
 
 
   void nsort_macro_tile(float* , int, int, int);

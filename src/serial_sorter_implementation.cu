@@ -279,7 +279,7 @@ namespace prattsort{
 	int ibuffer_next_unload = 0;
 	int ibuffer_next_load   = 0;
  
-	float* list_next_unload = list + start_offset + ithread;
+	float* list_next_unload = list + start_offset;
 	float* list_next_load = list_next_unload;
       
 	start_blocked(&list_next_load,

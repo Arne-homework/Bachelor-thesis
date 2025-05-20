@@ -3,10 +3,10 @@
 #include "utility/fill_sort.hpp"
 
 namespace prattsort_utility{
-  void random_fill(std::vector<float>& list, int seed){
+  void random_fill(std::vector<float>& list, int seed, int scale){
     std::mt19937_64 generator(seed);
     
-    std::uniform_int_distribution<int>  int_distribution(-1000000,1000000);
+    std::uniform_int_distribution<int>  int_distribution(-1*scale,scale);
     for(auto& element: list){
       element = static_cast<float>(int_distribution(generator));
     }
