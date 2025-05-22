@@ -69,13 +69,11 @@ TEST_CASE("test SerialSorterImplementation with 100 elements", "[SerialSorterImp
       };
       std::vector<int> macro_tile_starts{0};
       std::vector<int> macro_tile_ends{static_cast<int>(sorter.list_size())};
-      int macro_tile_length = static_cast<int>(sorter.list_size());
       int base_gap = 2;
       sorter.sort_large_plow_blocked_blocked(base_gap,
 					   gaps,
 					   macro_tile_starts,
 					   macro_tile_ends,
-					   macro_tile_length,
 					   32,
 					   48*1024);
   }
@@ -86,13 +84,11 @@ TEST_CASE("test SerialSorterImplementation with 100 elements", "[SerialSorterImp
       };
       std::vector<int> macro_tile_starts{0};
       std::vector<int> macro_tile_ends{static_cast<int>(sorter.list_size())};
-      int macro_tile_length = static_cast<int>(sorter.list_size());
       int base_gap = 1;
       sorter.sort_large_plow_blocked_blocked(base_gap,
 					     gaps,
 					     macro_tile_starts,
 					     macro_tile_ends,
-					     macro_tile_length,
 					     32,
 					     48*1024);
   }
@@ -253,12 +249,10 @@ TEST_CASE("test SerialSorterImplementation with 1_000_000 elements", "[SerialSor
       };
       std::vector<int> macro_tile_starts{0};
       std::vector<int> macro_tile_ends{static_cast<int>(sorter.list_size())};
-      int macro_tile_length = static_cast<int>(sorter.list_size());
       sorter.sort_large_plow_blocked_blocked(base_gap,
 					   gaps,
 					   macro_tile_starts,
 					   macro_tile_ends,
-					   macro_tile_length,
 					   32,
 					   48*1024);
   }
@@ -282,12 +276,10 @@ TEST_CASE("test SerialSorterImplementation with 1_000_000 elements", "[SerialSor
       };
       std::vector<int> macro_tile_starts{0};
       std::vector<int> macro_tile_ends{static_cast<int>(sorter.list_size())};
-      int macro_tile_length = static_cast<int>(sorter.list_size());
       sorter.sort_large_plow_blocked_blocked(base_gap,
 					   gaps,
 					   macro_tile_starts,
 					   macro_tile_ends,
-					   macro_tile_length,
 					   32,
 					   48*1024);
   }
@@ -315,7 +307,6 @@ TEST_CASE("test SerialSorterImplementation with 1_000_000 elements", "[SerialSor
 					   gaps,
 					   macro_tile_starts,
 					   macro_tile_ends,
-					   macro_tile_length,
 					   32,
 					   48*1024);
   }
@@ -338,12 +329,10 @@ TEST_CASE("test SerialSorterImplementation with 1_000_000 elements", "[SerialSor
     };
     std::vector<int> macro_tile_starts{0};
     std::vector<int> macro_tile_ends{static_cast<int>(sorter.list_size())};
-    int macro_tile_length = static_cast<int>(sorter.list_size());
     sorter.sort_large_plow_blocked_blocked(base_gap,
 					   gaps,
 					   macro_tile_starts,
 					   macro_tile_ends,
-					   macro_tile_length,
 					   32,
 					   48*1024);
   }
@@ -366,12 +355,10 @@ TEST_CASE("test SerialSorterImplementation with 1_000_000 elements", "[SerialSor
     };
     std::vector<int> macro_tile_starts{0};
     std::vector<int> macro_tile_ends{static_cast<int>(sorter.list_size())};
-    int macro_tile_length = static_cast<int>(sorter.list_size());
     sorter.sort_large_plow_blocked_blocked(base_gap,
 					   gaps,
 					   macro_tile_starts,
 					   macro_tile_ends,
-					   macro_tile_length,
 					   32,
 					   48*1024);
   }
@@ -394,12 +381,10 @@ TEST_CASE("test SerialSorterImplementation with 1_000_000 elements", "[SerialSor
     };
     std::vector<int> macro_tile_starts{0};
     std::vector<int> macro_tile_ends{static_cast<int>(sorter.list_size())};
-    int macro_tile_length = static_cast<int>(sorter.list_size());
     sorter.sort_large_plow_blocked_blocked(base_gap,
 					   gaps,
 					   macro_tile_starts,
 					   macro_tile_ends,
-					   macro_tile_length,
 					   32,
 					   48*1024);
   }
@@ -521,13 +506,61 @@ TEST_CASE("test SerialSorterImplementation.large_plow_convex_convex with 30 elem
     }
 
     
-    sorter.extract_result(list);
-    for(int ielement=0; ielement<list.size() ; ielement++){
-      CAPTURE(ielement);
-      CHECK(list[ielement]==list_copy[ielement]);
+    SECTION("test only sort_large_plow_convex_convex base_gap=1"){
+      {
+	// the first element of the macro tile is the first element that is fully
+	// 1-ordered, therefore it has to be conditionally exchanged with the element before.
+	// therefore we need to start sorting at one before the start of the macro tile
+	// same at the end of the macro_tile. 
+	const int l1ordered_start=macro_tile_start-(1);
+	const int l1ordered_length = macro_tile_length + (1)*2;
+	nsort_macro_tile(list_copy.data()+l1ordered_start ,
+			 l1ordered_length,
+			 1,1);
+      }
+      sorter.extract_result(list);
+      for(int ielement=0; ielement<list.size() ; ielement++){
+	CAPTURE(ielement);
+	CHECK(list[ielement]==list_copy[ielement]);
+      }
     }
+    SECTION("test combined sort_large_plow base_gap=1"){
+      {
+	std::vector<int> gaps{3,2,1};
+	std::vector<int> macro_tile_starts{0};
+	std::vector<int> macro_tile_ends{10};
+	int base_gap = 1;
+	sorter.sort_large_plow_blocked_blocked(base_gap,
+					       gaps,
+					       macro_tile_starts,
+					       macro_tile_ends,
+					       32,
+					       48*1024);
+      }
+      {
+	std::vector<int> gaps{3,2,1};
+	std::vector<int> macro_tile_starts{20};
+	std::vector<int> macro_tile_ends{30};
+	int base_gap = 1;
+	sorter.sort_large_plow_blocked_blocked(base_gap,
+					       gaps,
+					       macro_tile_starts,
+					       macro_tile_ends,
+					       32,
+					       48*1024);				       
+      }
+      nsort_macro_tile(list_copy.data() ,
+		       30,
+		       1,1);
+      sorter.extract_result(list);
+      for(int ielement=0; ielement<list.size() ; ielement++){
+	CAPTURE(ielement);
+	CHECK(list[ielement]==list_copy[ielement]);
+      }
+    }
+    
   }
-
+    
   SECTION("test sort_large_plow_blocked_blocked"){
     nsort_macro_tile(list_copy.data() ,
 		     30,
@@ -536,13 +569,11 @@ TEST_CASE("test SerialSorterImplementation.large_plow_convex_convex with 30 elem
       std::vector<int> gaps{3,2,1};
       std::vector<int> macro_tile_starts{0};
       std::vector<int> macro_tile_ends{30};
-      int macro_tile_length = 30;
       int base_gap = 1;
       sorter.sort_large_plow_blocked_blocked(base_gap,
 					   gaps,
 					   macro_tile_starts,
 					   macro_tile_ends,
-					   macro_tile_length,
 					   32,
 					   48*1024);
     }

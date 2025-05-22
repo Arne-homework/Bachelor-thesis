@@ -251,7 +251,6 @@ namespace prattsort{
 						  int* macro_tile_start_offsets, // offset of the start of the macro_tile in list
 						  // convex algorithms access the list well outside the start of the macro tile.
 						  int* macro_tile_end_offsets,
-						  int ignored,
 						  int  base_gap,
 						  int* gaps,
 						  int  ngaps
@@ -459,7 +458,7 @@ namespace prattsort{
 								     std::vector<int>& gaps,
 								     std::vector<int>& macro_tile_starts,
 								     std::vector<int>& macro_tile_ends,
-								     int max_macro_tile_length_micro_tiles,
+						
 								     int nthreads_per_block,
 								     int shared_memory
 								     ){
@@ -490,7 +489,6 @@ namespace prattsort{
 	>>>(this->list_uptr_.get(),
 	    device_macro_tile_start_offsets_uptr.get(),
 	    device_macro_tile_end_offsets_uptr.get(),
-	    max_macro_tile_length_micro_tiles,
 	    base_gap,
 	    device_gap_list_uptr.get(),
 	    gaps.size()

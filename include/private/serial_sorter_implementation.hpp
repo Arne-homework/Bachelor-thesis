@@ -96,7 +96,6 @@ namespace prattsort {
 					   std::vector<int> & gaps,
 					   std::vector<int> & macro_tile_starts,
 					   std::vector<int> & macro_tile_ends,
-					   int max_macro_tile_length_micro_tiles,
 					   int nthreads_per_block,
 					   int shared_memory);
 
