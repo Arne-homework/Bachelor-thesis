@@ -319,8 +319,7 @@ namespace prattsort{
     void __global__ sort_large_plow_convex_convex(float* list,
 						  int* macro_tile_start_offsets, // offset of the start of the macro_tile in list
 						  // convex algorithms access the list well outside the start of the macro tile.
-						  int* macro_tile_end_offsets,
-						  int max_macro_tile_length_micro_tiles,
+						  int macro_tile_length_micro_tiles,			  // for convex convex all macro tiles need to have the same length
 						  int  base_gap,
 						  int* gaps,
 						  int  ngaps
@@ -348,12 +347,11 @@ namespace prattsort{
 	int ibuffer_next_unload = 0;
 	int ibuffer_next_load   = 0;
  
-	float* list_next_unload = (list
+	float* list_next_load = (list
 				   +start_offset
-				   +ithread
 				   -(plow_footprint)*base_gap
 				   ); 
-	float* list_next_load = list_next_unload;
+	float* list_next_unload = list_next_load;
       
 	start_convex(&list_next_load,
 		     &list_next_unload,
@@ -364,7 +362,7 @@ namespace prattsort{
 		     &ibuffer_next_load,
 		     &ibuffer_next_unload,
 		     buffer_section_size);
-	for (int istep=0; istep < max_macro_tile_length_micro_tiles ; istep++){
+	for (int istep=0; istep < macro_tile_length_micro_tiles ; istep++){
 	  advance_plow(&list_next_load,
 		       &list_next_unload,
 		       base_gap,
@@ -420,14 +418,14 @@ namespace prattsort{
     void SerialSorterImplementation::sort_large_plow_convex_convex(int base_gap,
 								   std::vector<int>& gaps,
 								   std::vector<int>& macro_tile_starts,
-								   std::vector<int>& macro_tile_ends,
-								   int max_macro_tile_length_micro_tiles,
+								   int macro_tile_length,
 								   int nthreads_per_block,
 								   int shared_memory
 								   ){
+      assert(macro_tile_length % base_gap == 0);
       int nblocks = (base_gap+nthreads_per_block-1)/nthreads_per_block;
       auto device_macro_tile_start_offsets_uptr = optsort::allocate_device_memory<int>(macro_tile_starts.size());
-      auto device_macro_tile_end_offsets_uptr = optsort::allocate_device_memory<int>(macro_tile_ends.size());
+      int macro_tile_length_micro_tiles = macro_tile_length / base_gap;
       auto device_gap_list_uptr = optsort::allocate_device_memory<int>(gaps.size());
       cudaError_t err;
       
@@ -441,19 +439,13 @@ namespace prattsort{
       if (err != cudaSuccess) {
 	throw bad_cuda_copy();
       }
-      err = cudaMemcpy(device_macro_tile_end_offsets_uptr.get(), macro_tile_ends.data(), macro_tile_ends.size()*sizeof(int), cudaMemcpyHostToDevice);
-
-      if (err != cudaSuccess) {
-	throw bad_cuda_copy();
-      }
    
       optsort::sort_large_plow_convex_convex<<<nblocks,
 	nthreads_per_block,
 	shared_memory
 	>>>(this->list_uptr_.get(),
 	    device_macro_tile_start_offsets_uptr.get(),
-	    device_macro_tile_end_offsets_uptr.get(),
-	    max_macro_tile_length_micro_tiles,
+	    macro_tile_length_micro_tiles,
 	    base_gap,
 	    device_gap_list_uptr.get(),
 	    gaps.size()

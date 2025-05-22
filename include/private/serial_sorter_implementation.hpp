@@ -83,8 +83,7 @@ namespace prattsort {
       void sort_large_plow_convex_convex(int base_gap,
 					 std::vector<int> & gaps,
 					 std::vector<int> & macro_tile_starts,
-					 std::vector<int> & macro_tile_ends,
-					 int max_macro_tile_length_micro_tiles,
+					 int macro_tile_length_micro_tiles,
 					 int nthreads_per_block,
 					 int shared_memory);
 
@@ -101,7 +100,7 @@ namespace prattsort {
 					   int nthreads_per_block,
 					   int shared_memory);
 
-      /** @brief implements the sorting of an extracted subsequence
+      /** @brief implements the sorting of a p-chain
        *
        * 
        */

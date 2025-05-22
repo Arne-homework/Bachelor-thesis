@@ -76,7 +76,6 @@ namespace prattsort{
       sorter.sort_large_plow_convex_convex(base_gap,
 					   gaps,
 					   macro_tile_starts,
-					   macro_tile_ends,
 					   macro_tile_length,
 					   32,
 					   48*1024);
