@@ -27,6 +27,12 @@ namespace prattsort{
     }
   };
 
+  class bad_cuda_kernel_launch: std::exception{
+    const char* what()const noexcept{
+      return "bad_cuda_kernel_launch";
+    }
+  };
+
   /** @brief an exception denoting that the implementation is not prepared to handle an input of this size 
    */
   class unhandled_size: std::exception{

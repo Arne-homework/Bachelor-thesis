@@ -28,7 +28,10 @@ add_executable(tests tests/test.cpp
 		     src/serial_sorter_implementation.cu
 		     test_utility/fill_sort.cpp
                      )
-
+target_compile_options(tests PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:
+                       --generate-line-info
+                       >)
+		       
 target_include_directories(tests PUBLIC include)
 
 target_link_libraries(tests PRIVATE Catch2::Catch2WithMain)

@@ -108,6 +108,11 @@ namespace prattsort {
 				      int nthreads_per_block,
 				      int shared_memory);
 
+      /** @brief calculates the amount of shared memory a single thread needs. 
+       *
+       */
+      static int calculate_shared_memory_per_thread(std::vector<int>& gaps);
+      
       /** @brief copies the content from the list on the gpu back to the vector.
        *
        */

@@ -84,7 +84,7 @@ namespace prattsort{
 
 
   
-    __device__  int calculate_plow_footprint(int*gaps, int ngaps ){
+    __device__ __host__ int calculate_plow_footprint(int*gaps, int ngaps ){
      
       int total = 0;
       for (int igap=0; igap < ngaps; igap++){
@@ -94,6 +94,23 @@ namespace prattsort{
     }
 
 
+    
+    __device__ __host__ int calculate_plow_section_size(int*gaps, int ngaps){
+      // as advancement starts with loading another element ,
+      //the minimum section size is one greater than the plow_footprint
+      int minimum_section_size = calculate_plow_footprint(gaps, ngaps) + 1;
+
+      // threads usually access the same index within their respective section at the same time.
+      // however the shared memory consists of 32 banks,
+      // threads should not access the same bank at the same time.
+      // so we ensure that each section size is one larger than a multiple of 32.
+      // since we add one element, we only need round up the minimum section size -1.
+      int buffer_section_size = ((minimum_section_size-1 + 32 - 1)/32)*32 +1;
+      return buffer_section_size;
+    }
+
+
+    
     void __device__ load_element(float ** list_next_load,
 				 int base_gap,
 				 float * buffer,
@@ -270,8 +287,9 @@ namespace prattsort{
 
 	// as the plow is advanced by first loading a new element,
 	// the needed size in buffer is one larger than the plow footprint
-	int required_section_size = plow_footprint + 1;
-	int buffer_section_size = ((required_section_size-1 + 32 - 1)/32)*32 +1; // the buffer is split into section (1 section per thread)
+	//int required_section_size = plow_footprint + 1;
+	int buffer_section_size = calculate_plow_section_size(gaps, ngaps);
+	//((required_section_size-1 + 32 - 1)/32)*32 +1; // the buffer is split into section (1 section per thread)
 	// to avoid bank conflicts we make sure we round up to the next multiple of the number of banks (32)
 	// and then add 1
 	float* section_base     =  buffer+ buffer_section_size*ithread_in_block;
@@ -389,6 +407,14 @@ namespace prattsort{
     }
 
 
+    
+    int SerialSorterImplementation::calculate_shared_memory_per_thread(std::vector<int>& gaps){
+      return optsort::calculate_plow_footprint(gaps.data(), static_cast<int>(gaps.size()));
+
+    }
+
+
+    
     SerialSorterImplementation SerialSorterImplementation::create(const std::vector<float>& list){
       auto device_list_uptr = prattsort::optsort::allocate_device_memory<float>(list.size());
       cudaError_t err =cudaSuccess;
@@ -422,7 +448,7 @@ namespace prattsort{
 								   int shared_memory
 								   ){
       assert(macro_tile_length % base_gap == 0);
-      int nblocks = (base_gap+nthreads_per_block-1)/nthreads_per_block;
+      dim3 nblocks ((base_gap+nthreads_per_block-1)/nthreads_per_block, macro_tile_starts.size());
       auto device_macro_tile_start_offsets_uptr = optsort::allocate_device_memory<int>(macro_tile_starts.size());
       int macro_tile_length_micro_tiles = macro_tile_length / base_gap;
       auto device_gap_list_uptr = optsort::allocate_device_memory<int>(gaps.size());
@@ -450,6 +476,10 @@ namespace prattsort{
 	    gaps.size()
 	    );
 
+      err = cudaPeekAtLastError();
+      if(err != cudaSuccess){
+	throw bad_cuda_kernel_launch();
+      }
     }
 
 
@@ -462,7 +492,8 @@ namespace prattsort{
 								     int nthreads_per_block,
 								     int shared_memory
 								     ){
-      int nblocks = (base_gap+nthreads_per_block-1)/nthreads_per_block;
+      int nblocks_per_micro_tile =(base_gap+nthreads_per_block-1)/nthreads_per_block; 
+      dim3 nblocks( nblocks_per_micro_tile, macro_tile_starts.size());
       auto device_macro_tile_start_offsets_uptr = optsort::allocate_device_memory<int>(macro_tile_starts.size());
       auto device_macro_tile_end_offsets_uptr = optsort::allocate_device_memory<int>(macro_tile_ends.size());
       auto device_gap_list_uptr = optsort::allocate_device_memory<int>(gaps.size());
@@ -493,6 +524,10 @@ namespace prattsort{
 	    device_gap_list_uptr.get(),
 	    gaps.size()
 	    );
+      err = cudaPeekAtLastError();
+      if(err != cudaSuccess){
+	throw bad_cuda_kernel_launch();
+      }
 
     }
 
@@ -519,6 +554,10 @@ namespace prattsort{
 	    device_gap_list_uptr.get(),
 	    gaps.size(),
 	    base_gap);
+      err = cudaPeekAtLastError();
+      if(err != cudaSuccess){
+	throw bad_cuda_kernel_launch();
+      }
 
     }
 
