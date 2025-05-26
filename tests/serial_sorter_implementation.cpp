@@ -290,7 +290,6 @@ TEST_CASE("test SerialSorterImplementation with 1_000_000 elements", "[SerialSor
     // a convex tile has to be a multiple of base_gap.
     int convex_tile_size = ((tile_pair_size/2)/base_gap)*base_gap; 
     
-    std::cout << " pair_size: "  << tile_pair_size << " convex_size: " <<convex_tile_size<< std::endl;
     
 
     for (int iconvex_tile = 0; iconvex_tile < nconvex_tiles; ++iconvex_tile){
