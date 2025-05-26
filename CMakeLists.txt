@@ -4,6 +4,8 @@ project(CUDA_prattsort LANGUAGES C CXX CUDA)
 
 find_package(CUDAToolkit REQUIRED)
 find_package(Catch2 3 REQUIRED)
+find_package(benchmark REQUIRED)
+
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -49,3 +51,16 @@ target_link_libraries(tests PRIVATE prattsort)
 target_link_libraries(tests PRIVATE Catch2::Catch2WithMain)
 
 target_link_libraries(tests PRIVATE range_v3)
+
+add_executable(benchmarks bench/first.cpp
+			  bench/serial_sorter_implementation.cpp
+		     	  test_utility/fill_sort.cpp
+                     )
+
+
+
+target_link_libraries(benchmarks PRIVATE prattsort)
+
+target_link_libraries(benchmarks PRIVATE range_v3)
+
+target_link_libraries(benchmarks PRIVATE benchmark::benchmark)
