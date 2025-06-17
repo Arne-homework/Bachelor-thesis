@@ -2,7 +2,7 @@
 #define PRATTSORT_PRATTSORT_OPTIMIZED_SORT_HPP
 
 #include <vector>
-#include "private/serial_sorter_implementation.hpp"
+#include "prattsort/serial_sorter_implementation.hpp"
 namespace prattsort {
   /** @brief asdf
    *

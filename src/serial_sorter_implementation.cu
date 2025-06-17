@@ -6,7 +6,7 @@
 #include <array>
 #include <cassert>
 
-#include "private/serial_sorter_implementation.hpp"
+#include "prattsort/serial_sorter_implementation.hpp"
 
 namespace prattsort{
   namespace optsort{
