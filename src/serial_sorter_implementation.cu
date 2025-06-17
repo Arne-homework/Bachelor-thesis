@@ -409,8 +409,7 @@ namespace prattsort{
 
     
     int SerialSorterImplementation::calculate_shared_memory_per_thread(std::vector<int>& gaps){
-      return optsort::calculate_plow_footprint(gaps.data(), static_cast<int>(gaps.size()));
-
+      return optsort::calculate_plow_section_size(gaps.data(), static_cast<int>(gaps.size()))*4;
     }
 
 
@@ -445,9 +444,10 @@ namespace prattsort{
 								   std::vector<int>& macro_tile_starts,
 								   int macro_tile_length,
 								   int nthreads_per_block,
-								   int shared_memory
+								   int ignored
 								   ){
       assert(macro_tile_length % base_gap == 0);
+      int shared_memory = nthreads_per_block * this->calculate_shared_memory_per_thread(gaps);
       dim3 nblocks ((base_gap+nthreads_per_block-1)/nthreads_per_block, macro_tile_starts.size());
       auto device_macro_tile_start_offsets_uptr = optsort::allocate_device_memory<int>(macro_tile_starts.size());
       int macro_tile_length_micro_tiles = macro_tile_length / base_gap;
@@ -490,9 +490,10 @@ namespace prattsort{
 								     std::vector<int>& macro_tile_ends,
 						
 								     int nthreads_per_block,
-								     int shared_memory
+								     int ignored
 								     ){
-      int nblocks_per_micro_tile =(base_gap+nthreads_per_block-1)/nthreads_per_block; 
+      int nblocks_per_micro_tile =(base_gap+nthreads_per_block-1)/nthreads_per_block;
+      int shared_memory = nthreads_per_block * this->calculate_shared_memory_per_thread(gaps);
       dim3 nblocks( nblocks_per_micro_tile, macro_tile_starts.size());
       auto device_macro_tile_start_offsets_uptr = optsort::allocate_device_memory<int>(macro_tile_starts.size());
       auto device_macro_tile_end_offsets_uptr = optsort::allocate_device_memory<int>(macro_tile_ends.size());

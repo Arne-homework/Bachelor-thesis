@@ -17,7 +17,8 @@ static void BM_BasicSort_SimpleTest(benchmark::State& state){
   }
   
 }
-BENCHMARK(BM_BasicSort_SimpleTest)->RangeMultiplier(10)->Range(1000,100000000);
+BENCHMARK(BM_BasicSort_SimpleTest)->RangeMultiplier(10)->Range(1000,10000000);
+BENCHMARK(BM_BasicSort_SimpleTest)->Arg(20000000);
 
 
 BENCHMARK_MAIN();

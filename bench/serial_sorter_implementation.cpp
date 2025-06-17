@@ -1,4 +1,5 @@
 #include <benchmark/benchmark.h>
+#include  <iostream>
 
 
 #include "private/serial_sorter_implementation.hpp"
@@ -146,7 +147,7 @@ static void BM_SerialSorterImplementation1000000(benchmark::State& state)
 					     gaps,
 					     macro_tile_starts,
 					     macro_tile_ends,
-					     32,
+					     8,
 					     48*1024);
     }
 
@@ -237,7 +238,7 @@ static void BM_SerialSorterImplementation1000000(benchmark::State& state)
 					     gaps,
 					     macro_tile_starts,
 					     macro_tile_ends,
-					     32,
+					     8,
 					     48*1024);
     }
    
@@ -258,8 +259,8 @@ static void BM_SerialSorterImplementation1000000(benchmark::State& state)
 			    1
       };
 
-      int nblocked_tiles = 13;
-      int nconvex_tiles = 12;
+      int nblocked_tiles = 15;
+      int nconvex_tiles = 14;
 
       std::vector<int> convex_starts{};
       convex_starts.reserve(nblocked_tiles);
@@ -275,7 +276,7 @@ static void BM_SerialSorterImplementation1000000(benchmark::State& state)
       // convex tile size must be a multiple of the base_gap
       int convex_tile_size = ((tile_pair_size/2)/base_gap)*base_gap; 
     
-    
+      //      std::cout <<"base_gap:" << base_gap << " nblocked_tiles:" << nblocked_tiles << "tile_pair_size " << tile_pair_size << " plow_size:" << sorter.calculate_shared_memory_per_thread(gaps)/4*base_gap<<std::endl; 
 
       for (int iconvex_tile = 0; iconvex_tile < nconvex_tiles; ++iconvex_tile){
 	int pair_end = (iconvex_tile +1)*tile_pair_size;
@@ -286,7 +287,7 @@ static void BM_SerialSorterImplementation1000000(benchmark::State& state)
 					     gaps,
 					     convex_starts,
 					     convex_tile_size,
-					     32,
+					     8,
 					     48*1024);
       }
       for (int iblocked_tile = 0; iblocked_tile < nblocked_tiles; ++iblocked_tile){
@@ -300,7 +301,7 @@ static void BM_SerialSorterImplementation1000000(benchmark::State& state)
 					       gaps,
 					       blocked_starts,
 					       blocked_ends,
-					       32,
+					       8,
 					       48*1024);
       }
     
@@ -324,15 +325,13 @@ static void BM_SerialSorterImplementation1000000(benchmark::State& state)
 			    1*2,
 			    1
       };
-      int nblocked_macro_tiles = 13;
-      int nconvex_macro_tiles = 12;
+      int nblocked_macro_tiles = 101;
+      int nconvex_macro_tiles = 100;
 
       int ntile_pairs = nconvex_macro_tiles;
 
-      // gcd = 8
-      //scm = 32
-      int tile_pair_size = 80000; 
-      int convex_tile_size = 40000; // because 40000 is divisible by 8 and 32.
+      int tile_pair_size = (sorter.list_size()/(nblocked_macro_tiles+nconvex_macro_tiles)*2/32)*32; 
+      int convex_tile_size = ((tile_pair_size/2+base_gap-1)/base_gap)*base_gap; 
 
       std::vector<int> blocked_tile_starts{};
       blocked_tile_starts.reserve(ntile_pairs+1);
@@ -348,7 +347,7 @@ static void BM_SerialSorterImplementation1000000(benchmark::State& state)
 					     gaps,
 					     convex_tile_starts,
 					     convex_tile_size,
-					     32,
+					     8,
 					     48*1024);
       };
 
@@ -362,7 +361,7 @@ static void BM_SerialSorterImplementation1000000(benchmark::State& state)
 					       gaps,
 					       blocked_tile_starts,
 					       blocked_tile_ends,
-					       32,
+					       8,
 					       48*1024);
       }
 
@@ -384,48 +383,56 @@ static void BM_SerialSorterImplementation1000000(benchmark::State& state)
 			    1*2,
 			    1
       };
-      int nblocked_macro_tiles = 13;
-      int nconvex_macro_tiles = 12;
 
-      int ntile_pairs = nconvex_macro_tiles;
+      int nblocked_tiles = 501;
+      int nconvex_tiles = 500;
 
-      // gcd = 8
-      //scm = 32
-      int tile_pair_size = 80000; 
-      int convex_tile_size = 40000; // because 40000 is divisible by 8 and 32.
+      std::vector<int> convex_starts{};
+      convex_starts.reserve(nblocked_tiles);
 
-      std::vector<int> blocked_tile_starts{};
-      blocked_tile_starts.reserve(ntile_pairs+1);
+      std::vector<int> blocked_starts{};
+      blocked_starts.reserve(nblocked_tiles);
+
+      // length of a pair (blocked, convex)
+      // rounded up to the next multiple of the bus width/warp size
+      int tile_pair_size = ((sorter.list_size()/(nconvex_tiles+nblocked_tiles)*2)/32) *32;
+
+      // a convex tile has to be a multiple of base_gap.
+      // convex tile size must be a multiple of the base_gap
+      int convex_tile_size = ((tile_pair_size/2)/base_gap)*base_gap; 
     
-      std::vector<int> convex_tile_starts{};
-      convex_tile_starts.reserve(ntile_pairs+1);
-    
-      for (int iconvex_tile = 0; iconvex_tile <ntile_pairs; iconvex_tile++){
-	convex_tile_starts.push_back(tile_pair_size*(iconvex_tile+1)-convex_tile_size );
+      //            std::cout <<"base_gap:" << base_gap << " nblocked_tiles:" << nblocked_tiles << "tile_pair_size " << tile_pair_size << " plow_size:" << sorter.calculate_shared_memory_per_thread(gaps)/4*base_gap<<std::endl; 
+
+      for (int iconvex_tile = 0; iconvex_tile < nconvex_tiles; ++iconvex_tile){
+	int pair_end = (iconvex_tile +1)*tile_pair_size;
+	convex_starts.push_back(pair_end-convex_tile_size);
       }
       {
 	sorter.sort_large_plow_convex_convex(base_gap,
 					     gaps,
-					     convex_tile_starts,
+					     convex_starts,
 					     convex_tile_size,
-					     32,
+					     1,
 					     48*1024);
-      };
-
+      }
+      for (int iblocked_tile = 0; iblocked_tile < nblocked_tiles; ++iblocked_tile){
+	int pair_end = (iblocked_tile)*tile_pair_size;
+	blocked_starts.push_back(pair_end);
+      }
+      auto & blocked_ends = convex_starts;
+      blocked_ends.push_back(sorter.list_size());
       {
-	for (int iblocked_tile = 0; iblocked_tile <nblocked_macro_tiles; iblocked_tile++){
-	  blocked_tile_starts.push_back(tile_pair_size*iblocked_tile);
-	}
-	auto & blocked_tile_ends = convex_tile_starts;
-	blocked_tile_ends.push_back(sorter.list_size());
 	sorter.sort_large_plow_blocked_blocked(base_gap,
 					       gaps,
-					       blocked_tile_starts,
-					       blocked_tile_ends,
-					       32,
+					       blocked_starts,
+					       blocked_ends,
+					       1,
 					       48*1024);
       }
-    }
+      
+      
+      
+    }    
     sorter.extract_result(list);
   }
 }
