@@ -19,3 +19,7 @@ cmake_command.sh
 
 # deleted files I keep for reference.
 *_save
+*.save
+
+*.nvvp
+*.py
