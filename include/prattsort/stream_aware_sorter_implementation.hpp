@@ -1,0 +1,59 @@
+#ifndef PRATTSORT_PRATTSORT_STREAM_AWARE_SORTER_IMPLEMENTATION_HPP
+#define PRATTSORT_PRATTSORT_STREAM_AWARE_SORTER_IMPLEMENTATION_HPP
+
+#include <vector>
+#include "prattsort/device_uptr.hpp"
+
+namespace prattsort{
+  namespace optsort{
+    namespace stream_aware{
+      
+      
+      template<class value_t_ >
+      device_uptr_t<value_t_>  sync_copy_to_device(const std::vector<value_t_>& list){
+	auto device_list_uptr = prattsort::optsort::allocate_device_memory<value_t_>(list.size());
+	cudaError_t err =cudaSuccess;
+	err = cudaMemcpy(device_list_uptr.get(),
+			 list.data(),
+			 list.size()*sizeof(value_t_),
+			 cudaMemcpyHostToDevice);
+
+	if(err!=cudaSuccess){
+	  throw bad_cuda_copy();
+	}
+	return std::move(device_list_uptr);
+      }
+
+      
+
+      template<class value_t_ >
+      void sync_copy_from_device (device_uptr_t<value_t_>& device_list , std::vector<value_t_>& host_list){
+	cudaError_t err = cudaMemcpy(host_list.data(),
+				     device_list.get(),
+				     host_list.size()*sizeof(value_t_),
+				     cudaMemcpyDeviceToHost);
+	if(err!=cudaSuccess){
+	  throw bad_cuda_copy();
+	}
+      }
+
+
+
+
+      void sort_extracted_chain_simple_config(cudaStream_t steam,
+					      float * list_start,
+					      int list_size,
+					      int base_gap,
+					      int* relative_gaps,
+					      const int* relative_gaps_host,
+					      int nrelative_gaps,
+					      int nthreads_per_block,
+					      int nblocks
+					      );
+
+      
+    }
+  }
+}
+
+#endif 

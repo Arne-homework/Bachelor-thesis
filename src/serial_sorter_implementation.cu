@@ -7,18 +7,10 @@
 #include <cassert>
 
 #include "prattsort/serial_sorter_implementation.hpp"
+#include "private/device_functions.cuh"
 
 namespace prattsort{
   namespace optsort{
-
-    //// compare and exchange on the device
-    void __device__ device_compare_exchange_kernel(float* lower, float* higher){
-      if(*lower > *higher ){
-	float tmp = *lower ;
-	*lower = *higher   ;
-	*higher = tmp      ;
-      }
-    }
 
 
 

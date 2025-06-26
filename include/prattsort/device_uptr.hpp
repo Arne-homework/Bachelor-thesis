@@ -1,7 +1,10 @@
 #ifndef PRATTSORT_PRATTSORT_DEVICE_UPTR_HPP
 #define PRATTSORT_PRATTSORT_DEVICE_UPTR_HPP
 
+
 #include <cuda_runtime.h>
+#include <memory>
+
 #include "prattsort/exception.hpp"
 
 

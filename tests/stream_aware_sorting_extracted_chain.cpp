@@ -1,0 +1,76 @@
+
+#include <iostream>
+
+
+#include <cassert>
+
+#include <string>
+#include <vector>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+#include<cuda_runtime.h>
+
+
+#include "prattsort/stream_aware_sorter_implementation.hpp"
+
+#include "utility/fill_sort.hpp"
+
+
+TEST_CASE("stream aware sorting extracted Chain","[stream_aware]"){
+  using namespace prattsort::optsort::stream_aware;
+  using namespace prattsort_utility;
+  constexpr int nelements = 1000;
+  std::vector<float> list(nelements);
+  const int seed = GENERATE(4243414);
+  CAPTURE(seed);
+  random_fill(list, seed, 1000);
+  std::vector<float> list_copy(list);
+
+  auto list_on_device_uptr  = sync_copy_to_device(list);
+
+  SECTION ("aligned"){
+    constexpr int base_gap = 32;
+    const std::vector<int> relative_gaps{
+      3*3*3,
+	3*3*2,
+	3*3,
+	3*2*2*2,
+	3*2*2,
+	3*2,
+	3,
+	2*2*2*2,
+	2*2*2,
+	2*2,
+	2,
+	1
+    };
+
+    auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+  
+    cudaStream_t stream1;
+    cudaStreamCreate(&stream1);
+    const int nthreads_per_block = 32 ;
+    const int nblocks = 1; 
+    sort_extracted_chain_simple_config(stream1,
+				       list_on_device_uptr.get(),
+				       list.size(),
+				       base_gap,
+				       relative_gaps_on_device_uptr.get(),
+				       relative_gaps.data(),
+				       relative_gaps.size(),
+				       nthreads_per_block,
+				       nblocks
+				       );
+    
+    cudaStreamSynchronize(stream1);
+    sync_copy_from_device(list_on_device_uptr,list);
+
+    nsort_macro_tile(list_copy.data(), list_copy.size(),32,32);
+    for(int ielement=0; ielement<list.size() ; ielement++){
+      CAPTURE(ielement);
+      CHECK(list[ielement]==list_copy[ielement]);
+    }  
+  }
+
+}
