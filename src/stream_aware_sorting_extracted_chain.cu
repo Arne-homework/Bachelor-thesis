@@ -57,7 +57,38 @@ namespace prattsort{
 
 
 
+	  int __device__ copy_from_device_memory_to_shared_memory(float * list,
+								   int list_size,
+								  int chain_start,
+								  int base_gap,
+								   float * buffer
+){
+	    int nelements_in_chain = 0;
+	    for(int ielement=chain_start; ielement<list_size  ; ielement += base_gap){
+	      buffer[nelements_in_chain] = list[ielement]; 
+	      ++nelements_in_chain;
+	    }
+	    return nelements_in_chain;
+	    
+	  }
 
+
+	  
+	  void __device__ copy_from_shared_memory_to_device_memory(float * list,
+								   int list_size,
+								  int chain_start,
+								  int base_gap,
+								   float * buffer
+){
+	    int nelements_in_chain = 0;
+	    for(int ielement=chain_start; ielement<list_size  ; ielement += base_gap){
+	       list[ielement]=buffer[nelements_in_chain] ; 
+	      ++nelements_in_chain;
+	    }
+	    
+	  }
+
+	  
 	  //// sort an extracted subsequence
 	  void __global__ sort(float* list,
 			       int list_size,
@@ -77,29 +108,14 @@ namespace prattsort{
 	      // to avoid bank conflicts
 	      int buffer_start_idx  = buffer_size_per_thread(nmax_elements_in_chain)*in_block_id;
 	      float * buffer = buffers+buffer_start_idx;
-	      int nelements_in_chain = 0;
-	      //load the elements into buffer
-	      for (int i =0 ; i< nmax_elements_in_chain; i++){
-		int src = i*base_gap+threadid;
-		if(src <  list_size){
-		  nelements_in_chain ++;
-		  float tmp = list[src];
-		  buffer[i] = tmp; // copy element from device_memory into shared_memory	  
-		}
-	      }
+	      int nelements_in_chain = copy_from_device_memory_to_shared_memory(list,list_size,threadid,base_gap,buffer);
 
-	      for (int i=0; i < ngaps; i++){
+	      for (int i=ngaps-1; i >=0 ; --i){
 		pass_simple_configuration(buffer,
 					  gaps[i],
 					  nelements_in_chain);
 	      } 
-      
-	      for (int i =0 ; i< nmax_elements_in_chain; i++){
-		int dst = i*base_gap+threadid;
-		if(dst <  list_size){
-		  list[dst] = buffer[i]; // copy element from shared memory intoglobal memory	  
-		}
-	      }
+	      copy_from_shared_memory_to_device_memory(list,list_size,threadid,base_gap,buffer);
 	    }
 	  }
 	}

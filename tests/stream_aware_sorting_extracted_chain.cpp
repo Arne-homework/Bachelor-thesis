@@ -32,18 +32,18 @@ TEST_CASE("stream aware sorting extracted Chain","[stream_aware]"){
   SECTION ("aligned"){
     constexpr int base_gap = 32;
     const std::vector<int> relative_gaps{
-      3*3*3,
-	3*3*2,
-	3*3,
-	3*2*2*2,
-	3*2*2,
-	3*2,
-	3,
-	2*2*2*2,
-	2*2*2,
-	2*2,
+      1,
 	2,
-	1
+	2*2,
+	2*2*2,
+	2*2*2*2,
+	3,
+	3*2,
+	3*2*2,
+	3*2*2*2,
+	3*3,
+	3*3*2,
+	3*3*3
     };
 
     auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
