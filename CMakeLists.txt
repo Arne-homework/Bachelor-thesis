@@ -56,6 +56,7 @@ target_link_libraries(tests PRIVATE range_v3)
 
 add_executable(benchmarks bench/first.cpp
 			  bench/serial_sorter_implementation.cpp
+		     	  bench/stream_aware_sorting.cpp
 		     	  test_utility/fill_sort.cpp
                      )
 

@@ -14,8 +14,6 @@ static void BM_SerialSorterImplementation1000000(benchmark::State& state)
   std::vector<float> list(nelements);
   const int seed = 4243414;
   random_fill(list, seed);
-  //  std::vector<float> list_copy(list);
-  //  nsort_macro_tile(list_copy.data(), list_copy.size(), 1,1);
 
   for (auto _: state){
     auto sorter = SerialSorterImplementation::create(list);
