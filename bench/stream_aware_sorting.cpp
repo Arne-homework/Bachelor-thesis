@@ -190,6 +190,7 @@ static void BM_basic_pass_extracted_chain_reference_e20M(benchmark::State& state
   while(not generator.is_exhausted()){
     relative_gaps.insert(relative_gaps.begin(),generator.next());
   }
+  state.counters["number of gaps"] = relative_gaps.size();
 
 
   
@@ -208,17 +209,17 @@ static void BM_basic_pass_extracted_chain_reference_e20M(benchmark::State& state
 
 
 BENCHMARK(BM_basic_pass_extracted_chain_reference_e20M)->ArgsProduct({
-    benchmark::CreateDenseRange(16,17,1)
+    benchmark::CreateDenseRange(16,19,1)
   });;
 BENCHMARK(BM_stream_aware_extracted_chain_simple_configuration_e20M)->ArgsProduct({
     benchmark::CreateRange(1,32,2),
-    benchmark::CreateDenseRange(16,17,1)
+    benchmark::CreateDenseRange(16,19,1)
   });
 BENCHMARK(BM_stream_aware_extracted_chain_galloping_kernel_e20M)->ArgsProduct({
     benchmark::CreateRange(1,32,2),
-    benchmark::CreateDenseRange(16,17,1)
+    benchmark::CreateDenseRange(16,19,1)
   });
 BENCHMARK(BM_stream_aware_extracted_chain_tiled_block_with_galloping_kernel_e20M)->ArgsProduct({
     benchmark::CreateRange(1,32,2),
-    benchmark::CreateDenseRange(16,17,1)
+    benchmark::CreateDenseRange(16,19,1)
   });
