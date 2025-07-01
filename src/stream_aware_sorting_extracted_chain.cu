@@ -1,6 +1,5 @@
 #include <cooperative_groups.h>
 
-#include <stdio.h>
 
 #include "prattsort/stream_aware_sorter_implementation.hpp"
 
@@ -60,8 +59,9 @@ namespace prattsort{
 	  /** @brief calculates the buffer size per thread
 	   *
 	   */
+	  template<int nthreads_per_chain=1>
 	  int __host__ __device__ buffer_size_per_chain(int nmax_elements_in_chain){
-	    return (((nmax_elements_in_chain +32-1)/32)*32+1);
+	    return (((nmax_elements_in_chain +32-1-nthreads_per_chain)/32)*32+nthreads_per_chain);
 	  }
 
 
@@ -220,18 +220,18 @@ namespace prattsort{
 	    
 	    /** @brief implements a simple pass
 	     *
-	     * uses a simple configuration with simple compare exchange kernels 
+	     * uses a galloping kernels 
 	     */
-	    template<int thread_block_tile_size>
-	    void __device__ pass_galloping_kernels(thread_tile_T<thread_block_tile_size> thread_tile,
+	    template<int nthreads_per_chain>
+	    void __device__ pass_galloping_kernels(thread_tile_T<nthreads_per_chain> thread_tile,
 						   float* list,
 						   int gap,
 						   int nelements_in_list){
 
 	      // we need to handle <gap> subchains with num_threads threads. 
 	      // 
-	      for (int itile=0; itile*thread_tile.num_threads() < gap  ;++itile ){
-		const int ichain = itile*thread_tile.num_threads() + thread_tile.thread_rank();
+	      for (int ichain_tile=0; ichain_tile*thread_tile.num_threads() < gap  ;++ichain_tile ){
+		const int ichain = ichain_tile*thread_tile.num_threads() + thread_tile.thread_rank();
 
 		// if the chain index is smaller than the gap (e.g. think of a gap of 1 and 4 threads in a tile...)
 		// and there are at least 2 elements in this subchain
@@ -255,22 +255,22 @@ namespace prattsort{
 	    /** @brief sort an extracted subsequence (in simple configuration)
 	     *
 	     */
-	    template <int thread_block_tile_size>
+	    template <int nthreads_per_chain>
 	    void __global__ sort(float* list,
 				 int list_size,
 				 int*gaps,
 				 int ngaps,
 				 int base_gap){
-	      using thread_tile_t = thread_tile_T<thread_block_tile_size>;
+	      using thread_tile_t = thread_tile_T<nthreads_per_chain>;
 	      //int threadid = threadIdx.x + blockDim.x*blockIdx.x; // the id of the current thread in the microtile 
 	      // we use shared memory as a manually managed buffers
 	      // this 
 	      extern __shared__ float buffers[];
 	      cg::thread_block block_group = cg::this_thread_block();
-	      thread_tile_t thread_tile = cg::tiled_partition<thread_block_tile_size, cg::thread_block>(block_group);
+	      thread_tile_t thread_tile = cg::tiled_partition<nthreads_per_chain, cg::thread_block>(block_group);
 
 	      // determine which b_g-chain this thread_tile works on.
-	      const int  chainid = (blockDim.x/thread_block_tile_size)*blockIdx.x
+	      const int  chainid = (blockDim.x/nthreads_per_chain)*blockIdx.x
 		+ thread_tile.meta_group_rank();
 	      
 	      if(chainid < base_gap){
@@ -278,7 +278,7 @@ namespace prattsort{
 		// each thread has a dedicated buffer in the full buffers argument.
 		// the start of each area is at a multiple of 33 (number of banks+1)
 		// to avoid bank conflicts
-		int buffer_start_idx  = buffer_size_per_chain(nmax_elements_in_chain)*thread_tile.meta_group_rank();
+		int buffer_start_idx  = buffer_size_per_chain<nthreads_per_chain>(nmax_elements_in_chain)*thread_tile.meta_group_rank();
 		float * buffer = buffers+buffer_start_idx;
 
 		// only the first thread in a tile loads the memory.
@@ -292,7 +292,7 @@ namespace prattsort{
 		nelements_in_chain = thread_tile.shfl(nelements_in_chain, 0);
 		
 		for (int i=ngaps-1; i >=0 ; --i){
-		  pass_galloping_kernels<thread_block_tile_size>(thread_tile,
+		  pass_galloping_kernels<nthreads_per_chain>(thread_tile,
 								 buffer,
 								 gaps[i],
 								 nelements_in_chain);
@@ -304,6 +304,122 @@ namespace prattsort{
 	    }
 
 	  }
+
+
+	  namespace tiled_block{
+	    namespace cg = cooperative_groups;
+
+	    
+
+	    template <int nthreads_per_chain>
+	    using thread_tile_T = cg::template thread_block_tile<nthreads_per_chain , cg::thread_block> ;
+
+	    template<class thread_tile_t>
+	    void __device__ lockstep_compare_exchange_kernel(thread_tile_t thread_tile,
+						float* left,
+						float*right){
+	      float leftr = *left;
+	      thread_tile.sync();
+	      float rightr = *right;
+	      thread_tile.sync();
+	      if(leftr > rightr ){
+		*left = rightr      ;
+	      }
+	      thread_tile.sync();
+	      if(leftr > rightr ){
+		*right = leftr      ;
+	      }
+	      thread_tile.sync();
+
+	    }
+
+
+	    
+	    /** @brief implements a simple pass
+	     *
+	     * uses a simple configuration with  compare exchange kernels
+	     *  and a block partitioned into 
+	     */
+	    template<int nthreads_per_chain>
+	    void __device__ pass_simple(thread_tile_T<nthreads_per_chain> thread_tile,
+					float* list,
+					int gap,
+					int nelements_in_list){
+
+	      // we need to handle <gap> subchains with num_threads threads. 
+	      //
+	      int ice_tile_start=0;
+	      int num_threads = thread_tile.num_threads();
+	      for (; ice_tile_start < nelements_in_list-gap-num_threads+1  ;
+		   ice_tile_start+= thread_tile.num_threads() ){
+		int ileft = ice_tile_start + thread_tile.thread_rank();
+		int iright = ileft + gap;
+		
+	        lockstep_compare_exchange_kernel(thread_tile,list+ileft,list+iright);
+	      }
+	      if(thread_tile.thread_rank()==0){
+		for(int ice = ice_tile_start; ice<nelements_in_list-gap ;++ice){
+		  on_device::compare_exchange_kernel(list+ice,list+ice+gap);
+		}
+	      }
+	    }
+	    
+
+
+	    /** @brief sort an extracted subsequence (in simple configuration)
+	     *
+	     */
+	    template <int nthreads_per_chain>
+	    void __global__ sort(float* list,
+				 int list_size,
+				 int*gaps,
+				 int ngaps,
+				 int base_gap){
+	      using thread_tile_t = thread_tile_T<nthreads_per_chain>;
+	      //int threadid = threadIdx.x + blockDim.x*blockIdx.x; // the id of the current thread in the microtile 
+	      // we use shared memory as a manually managed buffers
+	      // this 
+	      extern __shared__ float buffers[];
+	      cg::thread_block block_group = cg::this_thread_block();
+	      thread_tile_t thread_tile = cg::tiled_partition<nthreads_per_chain, cg::thread_block>(block_group);
+	      const int thread_rank = thread_tile.thread_rank();
+	      const int num_threads = thread_tile.num_threads();
+	      // determine which b_g-chain this thread_tile works on.
+	      const int  chainid = (blockDim.x/nthreads_per_chain)*blockIdx.x
+		+ thread_tile.meta_group_rank();
+	      
+	      if(chainid < base_gap){
+		int nmax_elements_in_chain = max_number_of_elements_in_chain(list_size,base_gap); // maximum number of elements any thread can have in the sequence
+		// each thread has a dedicated buffer in the full buffers argument.
+		// the start of each area is at a multiple of 33 (number of banks+1)
+		// to avoid bank conflicts
+		int buffer_start_idx  = buffer_size_per_chain<nthreads_per_chain>(nmax_elements_in_chain)*thread_tile.meta_group_rank();
+		float * buffer = buffers+buffer_start_idx;
+
+		// only the first thread in a tile loads the memory.
+		// because as each group handles its own chain, the chain has only to be loaded once per thread_tile
+		//
+		int nelements_in_chain;
+		if(thread_tile.thread_rank()==0){
+		  nelements_in_chain = copy_from_device_memory_to_shared_memory(list,list_size,chainid,base_gap,buffer);
+		}
+		// broadcast the number of loaded elements to all threads in this tile.
+		nelements_in_chain = thread_tile.shfl(nelements_in_chain, 0);
+		
+		for (int i=ngaps-1; i >=0 ; --i){
+		  pass_simple<nthreads_per_chain>(thread_tile,
+						  buffer,
+						  gaps[i],
+						  nelements_in_chain);
+		}
+		if(thread_tile.thread_rank()==0){
+		  copy_from_shared_memory_to_device_memory(list,list_size,chainid,base_gap,buffer);
+		}
+	      }
+	    }
+
+	  }
+
 	}
 	
       }
@@ -380,9 +496,11 @@ namespace prattsort{
 
 	// calculate the amount of shared memory needed.
 	// its the same as for simple configuration
-	int shared_memory = on_device::extracted_chain::buffer_size_per_chain(on_device::max_number_of_elements_in_chain(list_size,base_gap))*nchains_per_block*sizeof(float);
+	int nelements_per_chain = on_device::max_number_of_elements_in_chain(list_size,base_gap);
+	int shared_memory;
         switch(nthreads_per_chain) {
 	case 1:
+	shared_memory = on_device::extracted_chain::buffer_size_per_chain<1>(nelements_per_chain)*nchains_per_block*sizeof(float);
 	  on_device::extracted_chain::tiled_block_with_galloping_kernel::sort<1><<<
 	    nblocks,
 	      nchains_per_block*nthreads_per_chain,
@@ -395,6 +513,7 @@ namespace prattsort{
 		  base_gap);
 	  break;
 	case 2:
+	shared_memory = on_device::extracted_chain::buffer_size_per_chain<2>(nelements_per_chain)*nchains_per_block*sizeof(float);
 	  on_device::
 	    extracted_chain::
 	    tiled_block_with_galloping_kernel::
@@ -411,6 +530,7 @@ namespace prattsort{
 		    base_gap);
 	  break;
 	case 4:
+	shared_memory = on_device::extracted_chain::buffer_size_per_chain<4>(nelements_per_chain)*nchains_per_block*sizeof(float);
 	  on_device::extracted_chain::tiled_block_with_galloping_kernel::sort<4><<<
 	    nblocks,
 	      nchains_per_block*nthreads_per_chain,
@@ -423,6 +543,7 @@ namespace prattsort{
 		  base_gap);
 	  break;
 	case 8:
+	shared_memory = on_device::extracted_chain::buffer_size_per_chain<8>(nelements_per_chain)*nchains_per_block*sizeof(float);
 	  on_device::extracted_chain::tiled_block_with_galloping_kernel::sort<8><<<
 	    nblocks,
 	      nchains_per_block*nthreads_per_chain,
@@ -435,6 +556,7 @@ namespace prattsort{
 		  base_gap);
 	  break;
 	case 16:
+	shared_memory = on_device::extracted_chain::buffer_size_per_chain<16>(nelements_per_chain)*nchains_per_block*sizeof(float);
 	  on_device::extracted_chain::tiled_block_with_galloping_kernel::sort<16><<<
 	    nblocks,
 	      nchains_per_block*nthreads_per_chain,
@@ -447,7 +569,114 @@ namespace prattsort{
 		  base_gap);
 	  break;
 	case 32:
+	shared_memory = on_device::extracted_chain::buffer_size_per_chain<32>(nelements_per_chain)*nchains_per_block*sizeof(float);
 	  on_device::extracted_chain::tiled_block_with_galloping_kernel::sort<32><<<
+	    nblocks,
+	      nchains_per_block*nthreads_per_chain,
+	      shared_memory,
+	      stream
+	      >>>(list_start,
+		  list_size,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap);
+	  break;
+	default:
+	  throw std::exception(); // called with an illegal number or chains_per block.
+	}
+      }
+      
+
+      void sort_extracted_chain_tiled_block(
+					    cudaStream_t stream,
+					    float * list_start,
+					    int list_size,
+					    int base_gap,
+					    int* relative_gaps,
+					    const int* relative_gaps_host,
+					    int nrelative_gaps,
+					    int nchains_per_block,
+					    int nthreads_per_chain,
+					    int nblocks
+					    ){
+
+	// calculate the amount of shared memory needed.
+	// its the same as for simple configuration
+	int nelements_per_chain = on_device::max_number_of_elements_in_chain(list_size,base_gap);
+	int shared_memory;
+        switch(nthreads_per_chain) {
+	case 1:
+	shared_memory = on_device::extracted_chain::buffer_size_per_chain<1>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	  on_device::extracted_chain::tiled_block::sort<1><<<
+	    nblocks,
+	      nchains_per_block*nthreads_per_chain,
+	      shared_memory,
+	      stream
+	      >>>(list_start,
+		  list_size,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap);
+	  break;
+	case 2:
+	shared_memory = on_device::extracted_chain::buffer_size_per_chain<2>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	  on_device::
+	    extracted_chain::
+	    tiled_block::
+	    sort<2>
+	    <<<
+	      nblocks,
+		nchains_per_block*nthreads_per_chain,
+		shared_memory,
+		stream
+		>>>(list_start,
+		    list_size,
+		    relative_gaps,
+		    nrelative_gaps,
+		    base_gap);
+	  break;
+	case 4:
+	shared_memory = on_device::extracted_chain::buffer_size_per_chain<4>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	  on_device::extracted_chain::tiled_block::sort<4><<<
+	    nblocks,
+	      nchains_per_block*nthreads_per_chain,
+	      shared_memory,
+	      stream
+	      >>>(list_start,
+		  list_size,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap);
+	  break;
+	case 8:
+	shared_memory = on_device::extracted_chain::buffer_size_per_chain<8>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	  on_device::extracted_chain::tiled_block::sort<8><<<
+	    nblocks,
+	      nchains_per_block*nthreads_per_chain,
+	      shared_memory,
+	      stream
+	      >>>(list_start,
+		  list_size,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap);
+	  break;
+	case 16:
+	shared_memory = on_device::extracted_chain::buffer_size_per_chain<16>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	  on_device::extracted_chain::tiled_block::sort<16><<<
+	    nblocks,
+	      nchains_per_block*nthreads_per_chain,
+	      shared_memory,
+	      stream
+	      >>>(list_start,
+		  list_size,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap);
+	  break;
+	case 32:
+	shared_memory = on_device::extracted_chain::buffer_size_per_chain<32>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	  on_device::extracted_chain::tiled_block::sort<32><<<
 	    nblocks,
 	      nchains_per_block*nthreads_per_chain,
 	      shared_memory,
@@ -462,7 +691,7 @@ namespace prattsort{
 	  throw std::exception();
 	}
       }
-      
+
     }
   }
 }

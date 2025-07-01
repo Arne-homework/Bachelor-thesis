@@ -309,7 +309,199 @@ TEST_CASE("stream aware sorting extracted Chain","[stream_aware][e1000][extracte
       CHECK(list[ielement]==list_copy[ielement]);
     }  
   }
+
+  SECTION ("config (32,1)"){
+
+    auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
   
+    cudaStream_t stream1;
+    cudaStreamCreate(&stream1);
+    const int nchains_per_block = 32;
+    const int nthreads_per_chain =1 ;
+    const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+    sort_extracted_chain_tiled_block(
+				     stream1,
+				     list_on_device_uptr.get(),
+				     list.size(),
+				     base_gap,
+				     relative_gaps_on_device_uptr.get(),
+				     relative_gaps.data(),
+				     relative_gaps.size(),
+				     nchains_per_block,
+				     nthreads_per_chain,
+				     nblocks
+				     );
+    
+    cudaStreamSynchronize(stream1);
+    sync_copy_from_device(list_on_device_uptr,list);
+
+    nsort_macro_tile(list_copy.data(), list_copy.size(),32,32);
+    for(int ielement=0; ielement<list.size() ; ielement++){
+      CAPTURE(ielement);
+      CHECK(list[ielement]==list_copy[ielement]);
+    }  
+  }
+  
+  SECTION ("config (16,2)"){
+
+    auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+  
+    cudaStream_t stream1;
+    cudaStreamCreate(&stream1);
+    const int nchains_per_block = 16;
+    const int nthreads_per_chain = 2;
+    const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+    sort_extracted_chain_tiled_block(
+				     stream1,
+				     list_on_device_uptr.get(),
+				     list.size(),
+				     base_gap,
+				     relative_gaps_on_device_uptr.get(),
+				     relative_gaps.data(),
+				     relative_gaps.size(),
+				     nchains_per_block,
+				     nthreads_per_chain,
+				     nblocks
+				     );
+    
+    cudaStreamSynchronize(stream1);
+    sync_copy_from_device(list_on_device_uptr,list);
+
+    nsort_macro_tile(list_copy.data(), list_copy.size(),32,32);
+    for(int ielement=0; ielement<list.size() ; ielement++){
+      CAPTURE(ielement);
+      CHECK(list[ielement]==list_copy[ielement]);
+    }  
+  }
+
+  SECTION ("config (8,4)"){
+
+    auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+  
+    cudaStream_t stream1;
+    cudaStreamCreate(&stream1);
+    const int nchains_per_block = 8;
+    const int nthreads_per_chain =4 ;
+    const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+    sort_extracted_chain_tiled_block(
+				     stream1,
+				     list_on_device_uptr.get(),
+				     list.size(),
+				     base_gap,
+				     relative_gaps_on_device_uptr.get(),
+				     relative_gaps.data(),
+				     relative_gaps.size(),
+				     nchains_per_block,
+				     nthreads_per_chain,
+				     nblocks
+				     );
+    
+    cudaStreamSynchronize(stream1);
+    sync_copy_from_device(list_on_device_uptr,list);
+
+    nsort_macro_tile(list_copy.data(), list_copy.size(),32,32);
+    for(int ielement=0; ielement<list.size() ; ielement++){
+      CAPTURE(ielement);
+      CHECK(list[ielement]==list_copy[ielement]);
+    }  
+  }
+    
+  SECTION ("config (4,8)"){
+
+    auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+  
+    cudaStream_t stream1;
+    cudaStreamCreate(&stream1);
+    const int nchains_per_block = 4;
+    const int nthreads_per_chain = 8 ;
+    const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+    sort_extracted_chain_tiled_block(
+				     stream1,
+				     list_on_device_uptr.get(),
+				     list.size(),
+				     base_gap,
+				     relative_gaps_on_device_uptr.get(),
+				     relative_gaps.data(),
+				     relative_gaps.size(),
+				     nchains_per_block,
+				     nthreads_per_chain,
+				     nblocks
+				     );
+    
+    cudaStreamSynchronize(stream1);
+    sync_copy_from_device(list_on_device_uptr,list);
+
+    nsort_macro_tile(list_copy.data(), list_copy.size(),32,32);
+    for(int ielement=0; ielement<list.size() ; ielement++){
+      CAPTURE(ielement);
+      CHECK(list[ielement]==list_copy[ielement]);
+    }  
+  }
+
+  SECTION ("config (2,16)"){
+
+    auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+  
+    cudaStream_t stream1;
+    cudaStreamCreate(&stream1);
+    const int nchains_per_block = 2;
+    const int nthreads_per_chain = 16 ;
+    const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+    sort_extracted_chain_tiled_block(
+				     stream1,
+				     list_on_device_uptr.get(),
+				     list.size(),
+				     base_gap,
+				     relative_gaps_on_device_uptr.get(),
+				     relative_gaps.data(),
+				     relative_gaps.size(),
+				     nchains_per_block,
+				     nthreads_per_chain,
+				     nblocks
+				     );
+    
+    cudaStreamSynchronize(stream1);
+    sync_copy_from_device(list_on_device_uptr,list);
+
+    nsort_macro_tile(list_copy.data(), list_copy.size(),32,32);
+    for(int ielement=0; ielement<list.size() ; ielement++){
+      CAPTURE(ielement);
+      CHECK(list[ielement]==list_copy[ielement]);
+    }  
+  }
+
+  SECTION ("config (1,32)"){
+
+    auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+  
+    cudaStream_t stream1;
+    cudaStreamCreate(&stream1);
+    const int nchains_per_block = 1;
+    const int nthreads_per_chain = 32 ;
+    const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+    sort_extracted_chain_tiled_block(
+				     stream1,
+				     list_on_device_uptr.get(),
+				     list.size(),
+				     base_gap,
+				     relative_gaps_on_device_uptr.get(),
+				     relative_gaps.data(),
+				     relative_gaps.size(),
+				     nchains_per_block,
+				     nthreads_per_chain,
+				     nblocks
+				     );
+    
+    cudaStreamSynchronize(stream1);
+    sync_copy_from_device(list_on_device_uptr,list);
+
+    nsort_macro_tile(list_copy.data(), list_copy.size(),32,32);
+    for(int ielement=0; ielement<list.size() ; ielement++){
+      CAPTURE(ielement);
+      CHECK(list[ielement]==list_copy[ielement]);
+    }  
+  }
+
 }
 
 

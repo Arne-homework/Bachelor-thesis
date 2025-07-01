@@ -75,6 +75,21 @@ namespace prattsort{
 								  int nthreads_per_chain,
 								  int nblocks
 								  );
+
+
+
+      void sort_extracted_chain_tiled_block(
+					    cudaStream_t stream,
+					    float * list_start,
+					    int list_size,
+					    int base_gap,
+					    int* relative_gaps,
+					    const int* relative_gaps_host,
+					    int nrelative_gaps,
+					    int nchains_per_block,
+					    int nthreads_per_chain,
+					    int nblocks
+					    );
     }
   }
 }
