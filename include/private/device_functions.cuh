@@ -5,6 +5,7 @@ namespace prattsort{
   namespace optsort{
 
     //// compare and exchange on the device
+    inline
     void __device__ device_compare_exchange_kernel(float* lower, float* higher){
       if(*lower > *higher ){
 	float tmp = *lower ;
@@ -13,7 +14,26 @@ namespace prattsort{
       }
     }
 
-	
+    namespace stream_aware{
+      namespace on_device{
+
+    	/** @brief  implements the compare and exchange operation
+	 *
+	 * improved version
+	 */
+	inline
+	void  __device__ compare_exchange_kernel(float* left, float* right){
+	  // first load both elements into registers, this avoids unneccessary (usually shared) memory accesses
+	  float leftr = *left;
+	  float rightr = *right;
+	  if(leftr > rightr ){
+	    *left = rightr      ;
+	    *right = leftr      ;
+	  }
+	}
+
+      }
+    }
   }
 }
 

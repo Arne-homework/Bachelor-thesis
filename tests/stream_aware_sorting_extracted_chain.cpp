@@ -32,7 +32,7 @@ TEST_CASE("stream aware sorting extracted Chain","[stream_aware][e1000][extracte
 
   constexpr int base_gap = 32;
   const std::vector<int> relative_gaps{
-      1,
+    1,
 	2,
 	2*2,
 	2*2*2,

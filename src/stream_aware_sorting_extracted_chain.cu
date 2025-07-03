@@ -74,7 +74,7 @@ namespace prattsort{
 								  ){
 	    int nelements_in_chain = 0;
 	    for(int ielement=chain_start; ielement<list_size  ; ielement += base_gap){
-	      buffer[nelements_in_chain] = list[ielement]; 
+	      buffer[nelements_in_chain] = list[ielement];
 	      ++nelements_in_chain;
 	    }
 	    return nelements_in_chain;
@@ -454,16 +454,17 @@ namespace prattsort{
 	
 
       
-      void sort_extracted_chain_galloping_kernel(cudaStream_t stream,
-						 float * list_start,
-						 int list_size,
-						 int base_gap,
-						 int* relative_gaps,
-						 const int* relative_gaps_host,
-						 int nrelative_gaps,
-						 int nthreads_per_block,
-						 int nblocks
-						 ){
+      void sort_extracted_chain_galloping_kernel(
+	  cudaStream_t stream,
+	  float * list_start,
+	  int list_size,
+	  int base_gap,
+	  int* relative_gaps,
+	  const int* relative_gaps_host,
+	  int nrelative_gaps,
+	  int nthreads_per_block,
+	  int nblocks
+      ){
 
 	// calculate the amount of shared memory needed.
 	// its the same as for simple configuration

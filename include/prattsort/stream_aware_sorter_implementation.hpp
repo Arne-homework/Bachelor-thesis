@@ -7,17 +7,25 @@
 namespace prattsort{
   namespace optsort{
     namespace stream_aware{
+
+      struct MacroTileSeries{
+	int first_tile_start;
+	int tile_size;
+	int tile_skip;
+      };
       
       
       template<class value_t_ >
-      device_uptr_t<value_t_>  sync_copy_to_device(const std::vector<value_t_>& list){
+      device_uptr_t<value_t_>  sync_copy_to_device(
+	  const std::vector<value_t_>& list
+      ){
 	auto device_list_uptr = prattsort::optsort::allocate_device_memory<value_t_>(list.size());
 	cudaError_t err =cudaSuccess;
 	err = cudaMemcpy(device_list_uptr.get(),
 			 list.data(),
 			 list.size()*sizeof(value_t_),
 			 cudaMemcpyHostToDevice);
-
+	
 	if(err!=cudaSuccess){
 	  throw bad_cuda_copy();
 	}
@@ -27,7 +35,10 @@ namespace prattsort{
       
 
       template<class value_t_ >
-      void sync_copy_from_device (device_uptr_t<value_t_>& device_list , std::vector<value_t_>& host_list){
+      void sync_copy_from_device (
+	  device_uptr_t<value_t_>& device_list ,
+	  std::vector<value_t_>& host_list
+      ){
 	cudaError_t err = cudaMemcpy(host_list.data(),
 				     device_list.get(),
 				     host_list.size()*sizeof(value_t_),
@@ -40,56 +51,74 @@ namespace prattsort{
 
 
 
-      void sort_extracted_chain_simple_config(cudaStream_t steam,
-					      float * list_start,
-					      int list_size,
-					      int base_gap,
-					      int* relative_gaps,
-					      const int* relative_gaps_host,
-					      int nrelative_gaps,
-					      int nthreads_per_block,
-					      int nblocks
-					      );
+      void sort_extracted_chain_simple_config(
+	  cudaStream_t steam,
+	  float * list_start,
+	  int list_size,
+	  int base_gap,
+	  int* relative_gaps,
+	  const int* relative_gaps_host,
+	  int nrelative_gaps,
+	  int nthreads_per_block,
+	  int nblocks
+      );
 
-      void sort_extracted_chain_galloping_kernel(cudaStream_t steam,
-						 float * list_start,
-						 int list_size,
-						 int base_gap,
-						 int* relative_gaps,
-						 const int* relative_gaps_host,
-						 int nrelative_gaps,
-						 int nthreads_per_block,
-						 int nblocks
-					      );
+      void sort_extracted_chain_galloping_kernel(
+	  cudaStream_t steam,
+	  float * list_start,
+	  int list_size,
+	  int base_gap,
+	  int* relative_gaps,
+	  const int* relative_gaps_host,
+	  int nrelative_gaps,
+	  int nthreads_per_block,
+	  int nblocks
+      );
 
 
       void sort_extracted_chain_tiled_block_with_galloping_kernel(
-								  cudaStream_t stream,
-								  float * list_start,
-								  int list_size,
-								  int base_gap,
-								  int* relative_gaps,
-								  const int* relative_gaps_host,
-								  int nrelative_gaps,
-								  int nchains_per_block,
-								  int nthreads_per_chain,
-								  int nblocks
-								  );
+	  cudaStream_t stream,
+	  float * list_start,
+	  int list_size,
+	  int base_gap,
+	  int* relative_gaps,
+	  const int* relative_gaps_host,
+	  int nrelative_gaps,
+	  int nchains_per_block,
+	  int nthreads_per_chain,
+	  int nblocks
+      );
 
 
 
       void sort_extracted_chain_tiled_block(
-					    cudaStream_t stream,
-					    float * list_start,
-					    int list_size,
-					    int base_gap,
-					    int* relative_gaps,
-					    const int* relative_gaps_host,
-					    int nrelative_gaps,
-					    int nchains_per_block,
-					    int nthreads_per_chain,
-					    int nblocks
-					    );
+	  cudaStream_t stream,
+	  float * list_start,
+	  int list_size,
+	  int base_gap,
+	  int* relative_gaps,
+	  const int* relative_gaps_host,
+	  int nrelative_gaps,
+	  int nchains_per_block,
+	  int nthreads_per_chain,
+	  int nblocks
+      );
+
+
+
+      void sort_plow_blocked_blocked_simple_configuration(
+	  cudaStream_t stream,
+	  float* list_start,
+	  int list_size,
+	  int base_gap,
+	  int* relative_gaps,
+	  const int* relative_gaps_host,
+	  int nrelative_gaps,
+	  MacroTileSeries tile_series,
+	  int chain_offset,
+	  int nchains_per_block,
+	  dim3 grid
+      );
     }
   }
 }
