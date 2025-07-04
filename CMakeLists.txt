@@ -20,8 +20,6 @@ set_target_properties(range_v3 PROPERTIES
 
 add_library(prattsort STATIC
                      src/basic_sort.cu
-		     src/optimized_sort.cpp
-		     src/serial_sorter_implementation.cu
 		     src/stream_aware_sorting_extracted_chain.cu
 		     src/stream_aware_sorting_plow.cu
 		     )
@@ -41,9 +39,7 @@ endif()
 target_include_directories(prattsort PUBLIC include)
 
 # These tests can use the Catch2-provided main
-add_executable(tests tests/test.cpp
-		     tests/basic_sort_test.cpp
-		     tests/serial_sorter_implementation.cpp
+add_executable(tests tests/basic_sort_test.cpp
 		     tests/stream_aware_sorting_extracted_chain.cpp
 		     tests/stream_aware_sorting_plow.cpp
 		     test_utility/fill_sort.cpp
@@ -57,7 +53,6 @@ target_link_libraries(tests PRIVATE Catch2::Catch2WithMain)
 target_link_libraries(tests PRIVATE range_v3)
 
 add_executable(benchmarks bench/first.cpp
-			  bench/serial_sorter_implementation.cpp
 		     	  bench/stream_aware_sorting.cpp
 		     	  test_utility/fill_sort.cpp
                      )

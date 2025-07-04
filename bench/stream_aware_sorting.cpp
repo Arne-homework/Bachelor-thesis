@@ -10,7 +10,7 @@
 
 
 static void BM_stream_aware_extracted_chain_simple_configuration_e20M(benchmark::State& state){
-  using namespace prattsort::optsort::stream_aware;
+  using namespace prattsort::internal;
   using namespace prattsort_utility;
   constexpr int nelements = 20'000'000;
   std::vector<float> list(nelements);
@@ -73,7 +73,7 @@ static void BM_stream_aware_extracted_chain_simple_configuration_e20M(benchmark:
 
 
 static void BM_stream_aware_extracted_chain_tiled_block_e20M(benchmark::State& state){
-  using namespace prattsort::optsort::stream_aware;
+  using namespace prattsort::internal;
   using namespace prattsort_utility;
   constexpr int nelements = 20'000'000;
   std::vector<float> list(nelements);
@@ -136,7 +136,7 @@ static void BM_stream_aware_extracted_chain_tiled_block_e20M(benchmark::State& s
 
 
 static void BM_stream_aware_extracted_chain_galloping_kernel_e20M(benchmark::State& state){
-  using namespace prattsort::optsort::stream_aware;
+  using namespace prattsort::internal;
   using namespace prattsort_utility;
   constexpr int nelements = 20'000'000;
   std::vector<float> list(nelements);
@@ -197,7 +197,7 @@ static void BM_stream_aware_extracted_chain_galloping_kernel_e20M(benchmark::Sta
 
 
 static void BM_stream_aware_extracted_chain_tiled_block_with_galloping_kernel_e20M(benchmark::State& state){
-  using namespace prattsort::optsort::stream_aware;
+  using namespace prattsort::internal;
   using namespace prattsort_utility;
   constexpr int nelements = 20'000'000;
   std::vector<float> list(nelements);
@@ -259,7 +259,7 @@ static void BM_stream_aware_extracted_chain_tiled_block_with_galloping_kernel_e2
 
 
 static void BM_basic_pass_extracted_chain_reference_e20M(benchmark::State& state){
-  using namespace prattsort::optsort::stream_aware;
+  using namespace prattsort::internal;
   using namespace prattsort_utility;
   constexpr int nelements = 20'000'000;
   std::vector<float> list(nelements);

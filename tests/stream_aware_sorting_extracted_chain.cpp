@@ -19,7 +19,7 @@
 
 
 TEST_CASE("stream aware sorting extracted Chain","[stream_aware][e1000][extracted_chain]"){
-  using namespace prattsort::optsort::stream_aware;
+  using namespace prattsort::internal;
   using namespace prattsort_utility;
   constexpr int nelements = 1'000;
   std::vector<float> list(nelements);
@@ -506,7 +506,7 @@ TEST_CASE("stream aware sorting extracted Chain","[stream_aware][e1000][extracte
 
 
 TEST_CASE("stream aware sorting extracted Chain","[stream_aware][e20_000_000][extracted_chain]"){
-  using namespace prattsort::optsort::stream_aware;
+  using namespace prattsort::internal;
   using namespace prattsort_utility;
   constexpr int nelements = 20'000'000;
   std::vector<float> list(nelements);

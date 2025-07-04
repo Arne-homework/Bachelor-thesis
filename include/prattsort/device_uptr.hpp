@@ -9,7 +9,7 @@
 
 
 namespace prattsort{
-  namespace optsort{
+  namespace internal{
 
     template<class value_t>
     struct DeviceMemoryFreer{

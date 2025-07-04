@@ -5,12 +5,9 @@
 #include "private/device_functions.cuh"
 
 namespace prattsort{
-  namespace optsort{
-    namespace stream_aware{
-      namespace on_device{
-
-	namespace plow{
-	  
+  namespace internal{
+    namespace {
+      
 	  /** @brief subtracts some amount from an index into the buffer
 	   *
 	   * the subtrahend must be smaller than buffer_size
@@ -485,7 +482,7 @@ namespace prattsort{
 
 	    
 	  }
-	}
+	
       }
 
 
@@ -503,7 +500,6 @@ namespace prattsort{
 	  int nchains_per_block,
 	  dim3 grid
       ){
-	using namespace stream_aware::on_device::plow;
 	int shared_memory = calculate_buffer_size(simple_configuration::calculate_plow_footprint(relative_gaps_host, nrelative_gaps))*nchains_per_block*sizeof(float);
 	simple_configuration::sort_blocked_blocked
 	  <<<
@@ -542,7 +538,6 @@ namespace prattsort{
 	  int nchains_per_block,
 	  dim3 grid
       ){
-	using namespace stream_aware::on_device::plow;
 	int shared_memory = calculate_buffer_size(simple_configuration::calculate_plow_footprint(relative_gaps_host, nrelative_gaps))*nchains_per_block*sizeof(float);
 	simple_configuration::sort_convex_convex
 	  <<<
@@ -565,6 +560,6 @@ namespace prattsort{
 	  
       }
 
-    }
+    
   }
 }

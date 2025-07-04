@@ -17,7 +17,7 @@
 
 
 TEST_CASE("testing steam aware plow with ","[stream_aware][e1000][plow][simple_config]"){
-  using namespace prattsort::optsort::stream_aware;
+  using namespace prattsort::internal;
   using namespace prattsort_utility;
   constexpr int nelements = 1'000;
   std::vector<float> list(nelements);
@@ -49,6 +49,7 @@ TEST_CASE("testing steam aware plow with ","[stream_aware][e1000][plow][simple_c
 
     const int chain_offset = 0;
     const int nchains_per_block = 8 ;
+    const int nthreads_per_chain = 1;
     const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
     MacroTileSeries tile_series;
     tile_series.first_tile_start=0;
