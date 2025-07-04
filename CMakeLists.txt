@@ -23,6 +23,7 @@ add_library(prattsort STATIC
 		     src/optimized_sort.cpp
 		     src/serial_sorter_implementation.cu
 		     src/stream_aware_sorting_extracted_chain.cu
+		     src/stream_aware_sorting_plow.cu
 		     )
 
 if (CMAKE_BUILD_TYPE STREQUAL "Release")
@@ -44,6 +45,7 @@ add_executable(tests tests/test.cpp
 		     tests/basic_sort_test.cpp
 		     tests/serial_sorter_implementation.cpp
 		     tests/stream_aware_sorting_extracted_chain.cpp
+		     tests/stream_aware_sorting_plow.cpp
 		     test_utility/fill_sort.cpp
                      )
 		       
