@@ -2,19 +2,6 @@
 #define PRATTSORT_PRIVATE_DEVICE_FUNCTIONS_CUH
 
 namespace prattsort{
-  namespace optsort{
-
-    //// compare and exchange on the device
-    /*inline
-      void __device__ device_compare_exchange_kernel(float* lower, float* higher){
-      if(*lower > *higher ){
-      float tmp = *lower ;
-      *lower = *higher   ;
-      *higher = tmp      ;
-      }
-      }
-    */
-  }
   
   namespace internal{
 
@@ -31,6 +18,29 @@ namespace prattsort{
 	*left = rightr      ;
 	*right = leftr      ;
       }
+    }
+
+
+    /** @brief a compare and exchange kernel that works in lockstep over thread tile. 
+     *
+     */
+    template<class thread_tile_t>
+    inline
+    void __device__ lockstep_compare_exchange_kernel(thread_tile_t thread_tile,
+						     float* left,
+						     float*right){
+      float leftr = *left;
+      thread_tile.sync();
+      float rightr = *right;
+      thread_tile.sync();
+      if(leftr > rightr ){
+	*left = rightr      ;
+      }
+      thread_tile.sync();
+      if(leftr > rightr ){
+	*right = leftr      ;
+      }
+      thread_tile.sync();
     }
 
   }

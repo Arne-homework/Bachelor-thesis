@@ -2,6 +2,7 @@
 
 
 #include "prattsort/stream_aware_sorter_implementation.hpp"
+#include "private/device_functions.cuh"
 
 namespace prattsort{
   namespace internal{
@@ -304,28 +305,9 @@ namespace prattsort{
 	namespace cg = cooperative_groups;
 
 	    
-
+	
 	template <int nthreads_per_chain>
 	using thread_tile_T = cg::template thread_block_tile<nthreads_per_chain , cg::thread_block> ;
-
-	template<class thread_tile_t>
-	void __device__ lockstep_compare_exchange_kernel(thread_tile_t thread_tile,
-							 float* left,
-							 float*right){
-	  float leftr = *left;
-	  thread_tile.sync();
-	  float rightr = *right;
-	  thread_tile.sync();
-	  if(leftr > rightr ){
-	    *left = rightr      ;
-	  }
-	  thread_tile.sync();
-	  if(leftr > rightr ){
-	    *right = leftr      ;
-	  }
-	  thread_tile.sync();
-
-	}
 
 
 	    
@@ -349,7 +331,7 @@ namespace prattsort{
 	    int ileft = ice_tile_start + thread_tile.thread_rank();
 	    int iright = ileft + gap;
 		
-	    lockstep_compare_exchange_kernel(thread_tile,list+ileft,list+iright);
+	    internal::lockstep_compare_exchange_kernel<typeof(thread_tile)>(thread_tile,list+ileft,list+iright);
 	  }
 	  if(thread_tile.thread_rank()==0){
 	    for(int ice = ice_tile_start; ice<nelements_in_list-gap ;++ice){
