@@ -300,7 +300,7 @@ TEST_CASE("testing steam aware plow with ","[stream_aware][e1000][plow][simple_c
     }
   }
 
-  SECTION("convex convex"){
+  SECTION("(8;1) convex convex"){
     auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
 
     cudaStream_t stream1;
@@ -308,6 +308,7 @@ TEST_CASE("testing steam aware plow with ","[stream_aware][e1000][plow][simple_c
 
     const int chain_offset = 0;
     const int nchains_per_block = 8 ;
+    const int nthreads_per_chain = 1;
     const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
     MacroTileSeries tile_series;
     tile_series.first_tile_start=200;
@@ -326,6 +327,7 @@ TEST_CASE("testing steam aware plow with ","[stream_aware][e1000][plow][simple_c
       tile_series,
       chain_offset,
       nchains_per_block,
+      nthreads_per_chain,
       grid
     );
 
@@ -355,4 +357,295 @@ TEST_CASE("testing steam aware plow with ","[stream_aware][e1000][plow][simple_c
       CHECK(list[ielement]==list_copy[ielement]);
     }
   }
+
+  SECTION("(8;2) convex convex"){
+    auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+
+    cudaStream_t stream1;
+    cudaStreamCreate(&stream1);
+
+    const int chain_offset = 0;
+    const int nchains_per_block = 8 ;
+    const int nthreads_per_chain = 2;
+    const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+    MacroTileSeries tile_series;
+    tile_series.first_tile_start=200;
+    tile_series.tile_size=nelements-400;
+    tile_series.tile_skip=nelements;
+
+    dim3 grid(nblocks);
+    sort_plow_convex_convex_simple_configuration(
+      stream1,
+      list_on_device_uptr.get(),
+      nelements,
+      base_gap,
+      relative_gaps_on_device_uptr.get(),
+      relative_gaps.data(),
+      relative_gaps.size(),
+      tile_series,
+      chain_offset,
+      nchains_per_block,
+      nthreads_per_chain,
+      grid
+    );
+
+
+    nsort_macro_tile(list_copy.data()+200-(1+2+3+2*3)*base_gap,
+		     list_copy.size()-400+(1+2+3+2*3)*base_gap*2,
+		     base_gap*2*3,
+		     base_gap*2*3);
+    nsort_macro_tile(list_copy.data()+200-(1+2+3)*base_gap,
+		     list_copy.size()-400+(1+2+3)*base_gap*2,
+		     base_gap*3,
+		     base_gap*3);
+    nsort_macro_tile(list_copy.data()+200-(1+2)*base_gap,
+		     list_copy.size()-400+(1+2)*base_gap*2,
+		     base_gap*2,
+		     base_gap*2);
+    nsort_macro_tile(list_copy.data()+200-1*base_gap,
+		     list_copy.size()-400+1*base_gap*2,
+		     base_gap,
+		     base_gap);
+
+    cudaStreamSynchronize(stream1);
+    sync_copy_from_device(list_on_device_uptr,list);
+
+    for(int ielement=0; ielement<list.size() ; ielement++){
+      CAPTURE(ielement);
+      CHECK(list[ielement]==list_copy[ielement]);
+    }
+  }
+
+  SECTION("(8;4) convex convex"){
+    auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+
+    cudaStream_t stream1;
+    cudaStreamCreate(&stream1);
+
+    const int chain_offset = 0;
+    const int nchains_per_block = 8 ;
+    const int nthreads_per_chain = 4;
+    const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+    MacroTileSeries tile_series;
+    tile_series.first_tile_start=200;
+    tile_series.tile_size=nelements-400;
+    tile_series.tile_skip=nelements;
+
+    dim3 grid(nblocks);
+    sort_plow_convex_convex_simple_configuration(
+      stream1,
+      list_on_device_uptr.get(),
+      nelements,
+      base_gap,
+      relative_gaps_on_device_uptr.get(),
+      relative_gaps.data(),
+      relative_gaps.size(),
+      tile_series,
+      chain_offset,
+      nchains_per_block,
+      nthreads_per_chain,
+      grid
+    );
+
+
+    nsort_macro_tile(list_copy.data()+200-(1+2+3+2*3)*base_gap,
+		     list_copy.size()-400+(1+2+3+2*3)*base_gap*2,
+		     base_gap*2*3,
+		     base_gap*2*3);
+    nsort_macro_tile(list_copy.data()+200-(1+2+3)*base_gap,
+		     list_copy.size()-400+(1+2+3)*base_gap*2,
+		     base_gap*3,
+		     base_gap*3);
+    nsort_macro_tile(list_copy.data()+200-(1+2)*base_gap,
+		     list_copy.size()-400+(1+2)*base_gap*2,
+		     base_gap*2,
+		     base_gap*2);
+    nsort_macro_tile(list_copy.data()+200-1*base_gap,
+		     list_copy.size()-400+1*base_gap*2,
+		     base_gap,
+		     base_gap);
+
+    cudaStreamSynchronize(stream1);
+    sync_copy_from_device(list_on_device_uptr,list);
+
+    for(int ielement=0; ielement<list.size() ; ielement++){
+      CAPTURE(ielement);
+      CHECK(list[ielement]==list_copy[ielement]);
+    }
+  }
+
+  SECTION("(4;8) convex convex"){
+    auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+
+    cudaStream_t stream1;
+    cudaStreamCreate(&stream1);
+
+    const int chain_offset = 0;
+    const int nchains_per_block = 4 ;
+    const int nthreads_per_chain = 8;
+    const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+    MacroTileSeries tile_series;
+    tile_series.first_tile_start=200;
+    tile_series.tile_size=nelements-400;
+    tile_series.tile_skip=nelements;
+
+    dim3 grid(nblocks);
+    sort_plow_convex_convex_simple_configuration(
+      stream1,
+      list_on_device_uptr.get(),
+      nelements,
+      base_gap,
+      relative_gaps_on_device_uptr.get(),
+      relative_gaps.data(),
+      relative_gaps.size(),
+      tile_series,
+      chain_offset,
+      nchains_per_block,
+      nthreads_per_chain,
+      grid
+    );
+
+
+    nsort_macro_tile(list_copy.data()+200-(1+2+3+2*3)*base_gap,
+		     list_copy.size()-400+(1+2+3+2*3)*base_gap*2,
+		     base_gap*2*3,
+		     base_gap*2*3);
+    nsort_macro_tile(list_copy.data()+200-(1+2+3)*base_gap,
+		     list_copy.size()-400+(1+2+3)*base_gap*2,
+		     base_gap*3,
+		     base_gap*3);
+    nsort_macro_tile(list_copy.data()+200-(1+2)*base_gap,
+		     list_copy.size()-400+(1+2)*base_gap*2,
+		     base_gap*2,
+		     base_gap*2);
+    nsort_macro_tile(list_copy.data()+200-1*base_gap,
+		     list_copy.size()-400+1*base_gap*2,
+		     base_gap,
+		     base_gap);
+
+    cudaStreamSynchronize(stream1);
+    sync_copy_from_device(list_on_device_uptr,list);
+
+    for(int ielement=0; ielement<list.size() ; ielement++){
+      CAPTURE(ielement);
+      CHECK(list[ielement]==list_copy[ielement]);
+    }
+  }
+
+  SECTION("(2;16) convex convex"){
+    auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+
+    cudaStream_t stream1;
+    cudaStreamCreate(&stream1);
+
+    const int chain_offset = 0;
+    const int nchains_per_block = 2 ;
+    const int nthreads_per_chain = 16;
+    const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+    MacroTileSeries tile_series;
+    tile_series.first_tile_start=200;
+    tile_series.tile_size=nelements-400;
+    tile_series.tile_skip=nelements;
+
+    dim3 grid(nblocks);
+    sort_plow_convex_convex_simple_configuration(
+      stream1,
+      list_on_device_uptr.get(),
+      nelements,
+      base_gap,
+      relative_gaps_on_device_uptr.get(),
+      relative_gaps.data(),
+      relative_gaps.size(),
+      tile_series,
+      chain_offset,
+      nchains_per_block,
+      nthreads_per_chain,
+      grid
+    );
+
+
+    nsort_macro_tile(list_copy.data()+200-(1+2+3+2*3)*base_gap,
+		     list_copy.size()-400+(1+2+3+2*3)*base_gap*2,
+		     base_gap*2*3,
+		     base_gap*2*3);
+    nsort_macro_tile(list_copy.data()+200-(1+2+3)*base_gap,
+		     list_copy.size()-400+(1+2+3)*base_gap*2,
+		     base_gap*3,
+		     base_gap*3);
+    nsort_macro_tile(list_copy.data()+200-(1+2)*base_gap,
+		     list_copy.size()-400+(1+2)*base_gap*2,
+		     base_gap*2,
+		     base_gap*2);
+    nsort_macro_tile(list_copy.data()+200-1*base_gap,
+		     list_copy.size()-400+1*base_gap*2,
+		     base_gap,
+		     base_gap);
+
+    cudaStreamSynchronize(stream1);
+    sync_copy_from_device(list_on_device_uptr,list);
+
+    for(int ielement=0; ielement<list.size() ; ielement++){
+      CAPTURE(ielement);
+      CHECK(list[ielement]==list_copy[ielement]);
+    }
+  }
+	
+  SECTION("(1;32) convex convex"){
+    auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+
+    cudaStream_t stream1;
+    cudaStreamCreate(&stream1);
+
+    const int chain_offset = 0;
+    const int nchains_per_block = 1 ;
+    const int nthreads_per_chain = 32;
+    const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+    MacroTileSeries tile_series;
+    tile_series.first_tile_start=200;
+    tile_series.tile_size=nelements-400;
+    tile_series.tile_skip=nelements;
+
+    dim3 grid(nblocks);
+    sort_plow_convex_convex_simple_configuration(
+      stream1,
+      list_on_device_uptr.get(),
+      nelements,
+      base_gap,
+      relative_gaps_on_device_uptr.get(),
+      relative_gaps.data(),
+      relative_gaps.size(),
+      tile_series,
+      chain_offset,
+      nchains_per_block,
+      nthreads_per_chain,
+      grid
+    );
+
+
+    nsort_macro_tile(list_copy.data()+200-(1+2+3+2*3)*base_gap,
+		     list_copy.size()-400+(1+2+3+2*3)*base_gap*2,
+		     base_gap*2*3,
+		     base_gap*2*3);
+    nsort_macro_tile(list_copy.data()+200-(1+2+3)*base_gap,
+		     list_copy.size()-400+(1+2+3)*base_gap*2,
+		     base_gap*3,
+		     base_gap*3);
+    nsort_macro_tile(list_copy.data()+200-(1+2)*base_gap,
+		     list_copy.size()-400+(1+2)*base_gap*2,
+		     base_gap*2,
+		     base_gap*2);
+    nsort_macro_tile(list_copy.data()+200-1*base_gap,
+		     list_copy.size()-400+1*base_gap*2,
+		     base_gap,
+		     base_gap);
+
+    cudaStreamSynchronize(stream1);
+    sync_copy_from_device(list_on_device_uptr,list);
+
+    for(int ielement=0; ielement<list.size() ; ielement++){
+      CAPTURE(ielement);
+      CHECK(list[ielement]==list_copy[ielement]);
+    }
+  }
+
 }

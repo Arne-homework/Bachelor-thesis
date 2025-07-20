@@ -141,6 +141,7 @@ namespace prattsort{
 	MacroTileSeries tile_series,
 	int chain_offset,
 	int nchains_per_block,
+	int nthreads_per_chain,
 	dim3 grid
     );
 
