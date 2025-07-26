@@ -54,8 +54,7 @@ namespace prattsort{
 	throw bad_cuda_copy();
       }
     }
-
-
+    
 
 
     void sort_extracted_chain_simple_config(
@@ -109,6 +108,21 @@ namespace prattsort{
 	int nchains_per_block,
 	int nthreads_per_chain,
 	int nblocks
+    );
+
+
+
+    int  calculate_total_buffer_size_consecutive_strategy(
+	int plow_footprint,
+	int nthreads_per_chain
+    );
+    
+
+
+    int plow_footprint_blocked_blocked_simple_configuration(
+	const int* relative_gaps,
+	int nrealtive_gaps,
+	int nthreads_per_chain
     );
 
 

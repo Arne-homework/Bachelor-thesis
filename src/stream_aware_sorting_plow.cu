@@ -191,7 +191,7 @@ namespace prattsort{
 	 * closely related to execute plow.
 	 */
 	template<int nthreads_per_chain=1>
-	__device__ __host__ float calculate_plow_footprint(
+	__device__ __host__ int calculate_plow_footprint(
 	    const int* gaps,
 	    int ngaps
 	){
@@ -663,6 +663,118 @@ namespace prattsort{
       }
 
     }
+
+
+
+    int calculate_total_buffer_size_consecutive_strategy(
+	int plow_footprint,
+	int nthreads_per_chain
+    ){
+      switch(nthreads_per_chain){
+      case 1:
+	{
+	  constexpr int nthreads_per_chain_ = 1;
+	  return calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
+	}
+	break;
+      case 2:
+	{
+	  constexpr int nthreads_per_chain_ = 2;
+	  return calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
+	}
+	break;
+      case 4:
+	{
+	  constexpr int nthreads_per_chain_ = 4;
+	  return calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
+	}
+	break;
+      case 8:
+	{
+	  constexpr int nthreads_per_chain_ = 8;
+	  return calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
+	}
+	break;
+      case 16:
+	{
+	  constexpr int nthreads_per_chain_ = 16;
+	  return calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
+	}
+	break;
+      case 32:
+	{
+	  constexpr int nthreads_per_chain_ = 32;
+	  return calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
+	}
+	break;
+      default:
+	throw std::exception();
+      }
+    }
+    
+
+
+    int plow_footprint_blocked_blocked_simple_configuration(
+	const int* relative_gaps,
+	int nrelative_gaps,
+	int nthreads_per_chain
+    ){
+      switch(nthreads_per_chain){
+      case 1:
+	{
+	constexpr int nthreads_per_chain_ = 1;
+	return simple_configuration::calculate_plow_footprint<nthreads_per_chain_>(
+	    relative_gaps,
+	    nrelative_gaps);
+	}
+	break;
+      case 2:
+	{
+	constexpr int nthreads_per_chain_ = 2;
+	return simple_configuration::calculate_plow_footprint<nthreads_per_chain_>(
+	    relative_gaps,
+	    nrelative_gaps);
+	}
+	break;
+      case 4:
+	{
+	constexpr int nthreads_per_chain_ = 4;
+	return simple_configuration::calculate_plow_footprint<nthreads_per_chain_>(
+	    relative_gaps,
+	    nrelative_gaps);
+	}
+	break;
+      case 8:
+	{
+	constexpr int nthreads_per_chain_ = 8;
+	return simple_configuration::calculate_plow_footprint<nthreads_per_chain_>(
+	    relative_gaps,
+	    nrelative_gaps);
+	}
+	break;
+      case 16:
+	{
+	constexpr int nthreads_per_chain_ = 16;
+	return simple_configuration::calculate_plow_footprint<nthreads_per_chain_>(
+	    relative_gaps,
+	    nrelative_gaps);
+	}
+	break;
+      case 32:
+	{
+	constexpr int nthreads_per_chain_ = 32;
+	return simple_configuration::calculate_plow_footprint<nthreads_per_chain_>(
+	    relative_gaps,
+	    nrelative_gaps);
+	}
+	break;
+
+      default:
+	throw std::exception();// we arent perpared for other nthreads_per_chain
+      }
+    }
+
+
 
     void sort_plow_blocked_blocked_simple_configuration(
 	cudaStream_t stream,
