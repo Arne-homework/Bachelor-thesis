@@ -15,7 +15,7 @@ class Table:
     def add_tuple(self, x, y, z):
         self._items[x][y] = z
 
-    def write_to_tream(self, f):
+    def write_to_stream(self, f):
         for x in sorted(self._items.keys()):
             for y in sorted(self._items[x].keys()):
                 f.write(f"{x} {y} {self._items[x][y]}\n")

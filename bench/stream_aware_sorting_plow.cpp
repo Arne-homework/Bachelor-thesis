@@ -2,6 +2,10 @@
 
 #include <cassert>
 #include <cmath>
+#include <array>
+#include <tuple>
+
+
 #include <iostream>
 
 
@@ -52,6 +56,7 @@ static void BM_basic_pass_plow_reference_e20M(benchmark::State& state){
 
 static void BM_plow_blocked_simple_configuration_e20M(benchmark::State& state){
   using namespace prattsort::internal;
+  using namespace prattsort::internal::unbuffered_gaps;
   using namespace prattsort_utility;
   constexpr int nelements = 20'000'000;
   std::vector<float> list(nelements);
@@ -91,7 +96,7 @@ static void BM_plow_blocked_simple_configuration_e20M(benchmark::State& state){
   state.counters["nthreads_per_chain"] = nthreads_per_chain;
   state.counters["blockDim.x"] = nblocks;
   state.counters["blockDim.y"] = 1;
-  state.counters["plow_footprint"] = plow_footprint_blocked_blocked_simple_configuration(
+  state.counters["plow_footprint"] = plow_footprint(
       relative_gaps.data(),
       relative_gaps.size(),
       nthreads_per_chain
@@ -110,7 +115,7 @@ static void BM_plow_blocked_simple_configuration_e20M(benchmark::State& state){
   
   for(auto _: state){
 
-    sort_plow_blocked_blocked_simple_configuration(
+    sort_plow_blocked_blocked(
 	stream1,
 	list_on_device_uptr.get(),
 	list.size(),
@@ -133,6 +138,7 @@ static void BM_plow_blocked_simple_configuration_e20M(benchmark::State& state){
 
 static void BM_plow_convex_simple_configuration_e20M(benchmark::State& state){
   using namespace prattsort::internal;
+  using namespace prattsort::internal::unbuffered_gaps;
   using namespace prattsort_utility;
   constexpr int nelements = 20'000'000;
   std::vector<float> list(nelements);
@@ -177,7 +183,7 @@ static void BM_plow_convex_simple_configuration_e20M(benchmark::State& state){
 
   const int negative_length = 1'000'000;
 
-  const int plow_footprint =plow_footprint_blocked_blocked_simple_configuration(
+  const int plow_footprint =unbuffered_gaps::plow_footprint(
       relative_gaps.data(),
       relative_gaps.size(),
       nthreads_per_chain
@@ -198,7 +204,7 @@ static void BM_plow_convex_simple_configuration_e20M(benchmark::State& state){
   
   for(auto _: state){
 
-    sort_plow_convex_convex_simple_configuration(
+    sort_plow_convex_convex(
 	stream1,
 	list_on_device_uptr.get(),
 	list.size(),
@@ -219,6 +225,7 @@ static void BM_plow_convex_simple_configuration_e20M(benchmark::State& state){
 
 static void BM_plow_combined_simple_configuration_e20M(benchmark::State& state){
   using namespace prattsort::internal;
+  using namespace prattsort::internal::unbuffered_gaps;
   using namespace prattsort_utility;
   constexpr int nelements = 20'000'000;
   std::vector<float> list(nelements);
@@ -261,7 +268,7 @@ static void BM_plow_combined_simple_configuration_e20M(benchmark::State& state){
   state.counters["blockDim.y"] = 1;
 
 
-  const int plow_footprint =plow_footprint_blocked_blocked_simple_configuration(
+  const int plow_footprint =unbuffered_gaps::plow_footprint(
       relative_gaps.data(),
       relative_gaps.size(),
       nthreads_per_chain
@@ -301,7 +308,7 @@ static void BM_plow_combined_simple_configuration_e20M(benchmark::State& state){
   
   for(auto _: state){
     if(nmacro_tiles/2 >1){
-      sort_plow_convex_convex_simple_configuration(
+      sort_plow_convex_convex(
 	  stream1,
 	  list_on_device_uptr.get(),
 	  list.size(),
@@ -316,7 +323,7 @@ static void BM_plow_combined_simple_configuration_e20M(benchmark::State& state){
 	  convex_grid
       );
     }
-    sort_plow_blocked_blocked_simple_configuration(
+    sort_plow_blocked_blocked(
 	stream1,
 	list_on_device_uptr.get(),
 	list.size(),
@@ -351,8 +358,30 @@ BENCHMARK(BM_plow_convex_simple_configuration_e20M)->ArgsProduct({
     benchmark::CreateRange(1,32,2)
   });
 
-BENCHMARK(BM_plow_combined_simple_configuration_e20M)->ArgsProduct({
-    benchmark::CreateDenseRange(0,16,2),
-    benchmark::CreateRange(1,32,2),
-    benchmark::CreateDenseRange(1,201,10)
-  });
+
+static void ArgumentsForCombinedPlow1(benchmark::internal::Benchmark* benchmark){
+  using tuple_t = std::tuple<int,int, int>;
+  const std::array<tuple_t, 9> controls{{
+      {0,1001,50},
+      {2,301,10},
+      {4,301,10},
+      {6,301,10},
+      {8,41,2},
+      {10,41,2},
+      {12,41,2},
+      {14,11,2},
+      {16,11,2},
+    }};
+  for(const auto & control: controls){
+    auto [pow2,maxval,step] = control;
+    for(int nchains_per_block=1; nchains_per_block <= std::min<int>(32,std::pow(2.0,pow2)); nchains_per_block*=2){
+      
+      for(int nmacro_tiles = 1; nmacro_tiles<=maxval ; nmacro_tiles += step){
+	benchmark->Args({pow2,nchains_per_block, nmacro_tiles});
+      }
+    } 
+  }
+}
+
+BENCHMARK(BM_plow_combined_simple_configuration_e20M)->
+Apply(ArgumentsForCombinedPlow1);

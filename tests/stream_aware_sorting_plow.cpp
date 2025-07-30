@@ -16,8 +16,9 @@
 
 
 
-TEST_CASE("testing steam aware plow with blocked blocked ends ","[stream_aware][e1000][plow][simple_config][blocked_blocked]"){
+TEST_CASE("testing steam aware plow with blocked blocked ends ","[stream_aware][e1000][plow][unbuffered_gaps][blocked_blocked]"){
   using namespace prattsort::internal;
+  using namespace prattsort::internal::unbuffered_gaps;
   using namespace prattsort_utility;
   constexpr int nelements = 1'000;
   std::vector<float> list(nelements);
@@ -58,7 +59,7 @@ TEST_CASE("testing steam aware plow with blocked blocked ends ","[stream_aware][
     tile_series.tile_skip=nelements;
 
     dim3 grid(nblocks);
-    sort_plow_blocked_blocked_simple_configuration(
+    sort_plow_blocked_blocked(
       stream1,
       list_on_device_uptr.get(),
       nelements,
@@ -101,7 +102,7 @@ TEST_CASE("testing steam aware plow with blocked blocked ends ","[stream_aware][
     tile_series.tile_skip=nelements;
 
     dim3 grid(nblocks);
-    sort_plow_blocked_blocked_simple_configuration(
+    sort_plow_blocked_blocked(
       stream1,
       list_on_device_uptr.get(),
       nelements,
@@ -144,7 +145,7 @@ TEST_CASE("testing steam aware plow with blocked blocked ends ","[stream_aware][
     tile_series.tile_skip=nelements;
 
     dim3 grid(nblocks);
-    sort_plow_blocked_blocked_simple_configuration(
+    sort_plow_blocked_blocked(
       stream1,
       list_on_device_uptr.get(),
       nelements,
@@ -187,7 +188,7 @@ TEST_CASE("testing steam aware plow with blocked blocked ends ","[stream_aware][
     tile_series.tile_skip=nelements;
 
     dim3 grid(nblocks);
-    sort_plow_blocked_blocked_simple_configuration(
+    sort_plow_blocked_blocked(
       stream1,
       list_on_device_uptr.get(),
       nelements,
@@ -230,7 +231,7 @@ TEST_CASE("testing steam aware plow with blocked blocked ends ","[stream_aware][
     tile_series.tile_skip=nelements;
 
     dim3 grid(nblocks);
-    sort_plow_blocked_blocked_simple_configuration(
+    sort_plow_blocked_blocked(
       stream1,
       list_on_device_uptr.get(),
       nelements,
@@ -273,7 +274,7 @@ TEST_CASE("testing steam aware plow with blocked blocked ends ","[stream_aware][
     tile_series.tile_skip=nelements;
 
     dim3 grid(nblocks);
-    sort_plow_blocked_blocked_simple_configuration(
+    sort_plow_blocked_blocked(
       stream1,
       list_on_device_uptr.get(),
       nelements,
@@ -303,8 +304,9 @@ TEST_CASE("testing steam aware plow with blocked blocked ends ","[stream_aware][
 }
 
 
-TEST_CASE("testing steam aware plow with convex convex ends","[stream_aware][e1000][plow][simple_config][convex_convex]"){
+TEST_CASE("testing steam aware plow with convex convex ends","[stream_aware][e1000][plow][unbuffered_gaps][convex_convex]"){
   using namespace prattsort::internal;
+  using namespace prattsort::internal::unbuffered_gaps;
   using namespace prattsort_utility;
   constexpr int nelements = 1'000;
   std::vector<float> list(nelements);
@@ -344,7 +346,7 @@ TEST_CASE("testing steam aware plow with convex convex ends","[stream_aware][e10
     tile_series.tile_skip=nelements;
 
     dim3 grid(nblocks);
-    sort_plow_convex_convex_simple_configuration(
+    sort_plow_convex_convex(
       stream1,
       list_on_device_uptr.get(),
       nelements,
@@ -402,7 +404,7 @@ TEST_CASE("testing steam aware plow with convex convex ends","[stream_aware][e10
     tile_series.tile_skip=nelements;
 
     dim3 grid(nblocks);
-    sort_plow_convex_convex_simple_configuration(
+    sort_plow_convex_convex(
       stream1,
       list_on_device_uptr.get(),
       nelements,
@@ -460,7 +462,7 @@ TEST_CASE("testing steam aware plow with convex convex ends","[stream_aware][e10
     tile_series.tile_skip=nelements;
 
     dim3 grid(nblocks);
-    sort_plow_convex_convex_simple_configuration(
+    sort_plow_convex_convex(
       stream1,
       list_on_device_uptr.get(),
       nelements,
@@ -518,7 +520,7 @@ TEST_CASE("testing steam aware plow with convex convex ends","[stream_aware][e10
     tile_series.tile_skip=nelements;
 
     dim3 grid(nblocks);
-    sort_plow_convex_convex_simple_configuration(
+    sort_plow_convex_convex(
       stream1,
       list_on_device_uptr.get(),
       nelements,
@@ -576,7 +578,7 @@ TEST_CASE("testing steam aware plow with convex convex ends","[stream_aware][e10
     tile_series.tile_skip=nelements;
 
     dim3 grid(nblocks);
-    sort_plow_convex_convex_simple_configuration(
+    sort_plow_convex_convex(
       stream1,
       list_on_device_uptr.get(),
       nelements,
@@ -634,7 +636,7 @@ TEST_CASE("testing steam aware plow with convex convex ends","[stream_aware][e10
     tile_series.tile_skip=nelements;
 
     dim3 grid(nblocks);
-    sort_plow_convex_convex_simple_configuration(
+    sort_plow_convex_convex(
       stream1,
       list_on_device_uptr.get(),
       nelements,
@@ -679,8 +681,9 @@ TEST_CASE("testing steam aware plow with convex convex ends","[stream_aware][e10
 }
 
 
-TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][simple_config][combined]"){
+TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][unbuffered_gaps][combined]"){
   using namespace prattsort::internal;
+  using namespace prattsort::internal::unbuffered_gaps;
   using namespace prattsort_utility;
   constexpr int nelements = 1'000;
   std::vector<float> list(nelements);
@@ -721,7 +724,7 @@ TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][simpl
       tile_series.tile_skip=nelements;
       
       dim3 grid(nblocks,1);
-      sort_plow_convex_convex_simple_configuration(
+      sort_plow_convex_convex(
 	  stream1,
 	  list_on_device_uptr.get(),
 	  nelements,
@@ -746,7 +749,7 @@ TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][simpl
       tile_series.tile_skip=800;
       
       dim3 grid(nblocks,2);
-      sort_plow_blocked_blocked_simple_configuration(
+      sort_plow_blocked_blocked(
 	  stream1,
 	  list_on_device_uptr.get(),
 	  nelements,
@@ -795,7 +798,7 @@ TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][simpl
       tile_series.tile_skip=nelements;
       
       dim3 grid(nblocks,1);
-      sort_plow_convex_convex_simple_configuration(
+      sort_plow_convex_convex(
 	  stream1,
 	  list_on_device_uptr.get(),
 	  nelements,
@@ -820,7 +823,7 @@ TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][simpl
       tile_series.tile_skip=800;
       
       dim3 grid(nblocks,2);
-      sort_plow_blocked_blocked_simple_configuration(
+      sort_plow_blocked_blocked(
 	  stream1,
 	  list_on_device_uptr.get(),
 	  nelements,
@@ -869,7 +872,7 @@ TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][simpl
       tile_series.tile_skip=nelements;
       
       dim3 grid(nblocks,1);
-      sort_plow_convex_convex_simple_configuration(
+      sort_plow_convex_convex(
 	  stream1,
 	  list_on_device_uptr.get(),
 	  nelements,
@@ -894,7 +897,7 @@ TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][simpl
       tile_series.tile_skip=800;
       
       dim3 grid(nblocks,2);
-      sort_plow_blocked_blocked_simple_configuration(
+      sort_plow_blocked_blocked(
 	  stream1,
 	  list_on_device_uptr.get(),
 	  nelements,
@@ -943,7 +946,7 @@ TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][simpl
       tile_series.tile_skip=nelements;
       
       dim3 grid(nblocks,1);
-      sort_plow_convex_convex_simple_configuration(
+      sort_plow_convex_convex(
 	  stream1,
 	  list_on_device_uptr.get(),
 	  nelements,
@@ -968,7 +971,7 @@ TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][simpl
       tile_series.tile_skip=800;
       
       dim3 grid(nblocks,2);
-      sort_plow_blocked_blocked_simple_configuration(
+      sort_plow_blocked_blocked(
 	  stream1,
 	  list_on_device_uptr.get(),
 	  nelements,
@@ -1017,7 +1020,7 @@ TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][simpl
       tile_series.tile_skip=nelements;
       
       dim3 grid(nblocks,1);
-      sort_plow_convex_convex_simple_configuration(
+      sort_plow_convex_convex(
 	  stream1,
 	  list_on_device_uptr.get(),
 	  nelements,
@@ -1042,7 +1045,7 @@ TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][simpl
       tile_series.tile_skip=800;
       
       dim3 grid(nblocks,2);
-      sort_plow_blocked_blocked_simple_configuration(
+      sort_plow_blocked_blocked(
 	  stream1,
 	  list_on_device_uptr.get(),
 	  nelements,
@@ -1091,7 +1094,7 @@ TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][simpl
       tile_series.tile_skip=nelements;
       
       dim3 grid(nblocks,1);
-      sort_plow_convex_convex_simple_configuration(
+      sort_plow_convex_convex(
 	  stream1,
 	  list_on_device_uptr.get(),
 	  nelements,
@@ -1116,7 +1119,7 @@ TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][simpl
       tile_series.tile_skip=800;
       
       dim3 grid(nblocks,2);
-      sort_plow_blocked_blocked_simple_configuration(
+      sort_plow_blocked_blocked(
 	  stream1,
 	  list_on_device_uptr.get(),
 	  nelements,

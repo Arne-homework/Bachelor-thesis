@@ -60,9 +60,28 @@ namespace prattsort{
       namespace simple_configuration{
 	namespace cg = cooperative_groups;
 
+
+
+
+	
+
+
+      }
+
+    }
+
+
+    namespace unbuffered_gaps{
+      namespace {
+	namespace cg = cooperative_groups;
+
+
+
 	template <int thread_block_tile_size>
 	using thread_tile_T = cg::template thread_block_tile<thread_block_tile_size , cg::thread_block> ;
 	
+
+
 	/** @brief load a single element from the list intothe buffer 
 	 *
 	 * loads an element and updates list_next_load and ibuffer_next_load
@@ -188,7 +207,7 @@ namespace prattsort{
 
 	/** @brief calculates the size of the plow in the shared buffer.
 	 *
-	 * closely related to execute plow.
+	 * 
 	 */
 	template<int nthreads_per_chain=1>
 	__device__ __host__ int calculate_plow_footprint(
@@ -330,6 +349,7 @@ namespace prattsort{
 	}
 
 
+
 	/**@brief wind up a tile that has a convex left border
 	 *
 	 * a convex left border is set up such that the first
@@ -362,6 +382,7 @@ namespace prattsort{
 	    }
 	  }
 	}
+
 
 
 	/** @brief winds down a tile with a convex right end.
@@ -443,8 +464,6 @@ namespace prattsort{
 	  // number of element in the current chain in the current macro tile
 	  const int nelements_to_load = ((macro_tile_end - chain_start+base_gap-1)/base_gap);
 
-
-
 	      
 	  if (ichain <base_gap){
 	    // we use a rotating buffer therefore we need to map the indices into [0,buffer_size)
@@ -521,7 +540,6 @@ namespace prattsort{
 	      );
 	    }
 	  }
-
 	}
 
 
@@ -657,519 +675,519 @@ namespace prattsort{
 	    }
 	  }
 
-	    
 	}
+
 	
+      } // namespace
+
+
+
+      int calculate_total_buffer_size_bytes(
+	  int plow_footprint,
+	  int nthreads_per_chain
+      ){
+	int total_buffer_size_elements =0;
+	switch(nthreads_per_chain){
+	case 1:
+	  {
+	    constexpr int nthreads_per_chain_ = 1;
+	    total_buffer_size_elements =  calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
+	  }
+	  break;
+	case 2:
+	  {
+	    constexpr int nthreads_per_chain_ = 2;
+	    total_buffer_size_elements =  calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
+	  }
+	  break;
+	case 4:
+	  {
+	    constexpr int nthreads_per_chain_ = 4;
+	    total_buffer_size_elements =  calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
+	  }
+	  break;
+	case 8:
+	  {
+	    constexpr int nthreads_per_chain_ = 8;
+	    total_buffer_size_elements =  calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
+	  }
+	  break;
+	case 16:
+	  {
+	    constexpr int nthreads_per_chain_ = 16;
+	    total_buffer_size_elements =  calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
+	  }
+	  break;
+	case 32:
+	  {
+	    constexpr int nthreads_per_chain_ = 32;
+	    total_buffer_size_elements =  calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
+	  }
+	  break;
+	default:
+	  throw std::exception();
+	}
+	return total_buffer_size_elements*nthreads_per_chain*sizeof(float);
       }
 
-    }
 
 
+      int plow_footprint(
+	  const int* relative_gaps,
+	  int nrelative_gaps,
+	  int nthreads_per_chain
+      ){
+	switch(nthreads_per_chain){
+	case 1:
+	  {
+	    constexpr int nthreads_per_chain_ = 1;
+	    return calculate_plow_footprint<nthreads_per_chain_>(
+		relative_gaps,
+		nrelative_gaps);
+	  }
+	  break;
+	case 2:
+	  {
+	    constexpr int nthreads_per_chain_ = 2;
+	    return calculate_plow_footprint<nthreads_per_chain_>(
+		relative_gaps,
+		nrelative_gaps);
+	  }
+	  break;
+	case 4:
+	  {
+	    constexpr int nthreads_per_chain_ = 4;
+	    return calculate_plow_footprint<nthreads_per_chain_>(
+		relative_gaps,
+		nrelative_gaps);
+	  }
+	  break;
+	case 8:
+	  {
+	    constexpr int nthreads_per_chain_ = 8;
+	    return calculate_plow_footprint<nthreads_per_chain_>(
+		relative_gaps,
+		nrelative_gaps);
+	  }
+	  break;
+	case 16:
+	  {
+	    constexpr int nthreads_per_chain_ = 16;
+	    return calculate_plow_footprint<nthreads_per_chain_>(
+		relative_gaps,
+		nrelative_gaps);
+	  }
+	  break;
+	case 32:
+	  {
+	    constexpr int nthreads_per_chain_ = 32;
+	    return calculate_plow_footprint<nthreads_per_chain_>(
+		relative_gaps,
+		nrelative_gaps);
+	  }
+	  break;
 
-    int calculate_total_buffer_size_consecutive_strategy(
-	int plow_footprint,
-	int nthreads_per_chain
-    ){
-      switch(nthreads_per_chain){
-      case 1:
-	{
-	  constexpr int nthreads_per_chain_ = 1;
-	  return calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
+	default:
+	  throw std::exception();// we arent perpared for other nthreads_per_chain
 	}
-	break;
-      case 2:
-	{
-	  constexpr int nthreads_per_chain_ = 2;
-	  return calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
-	}
-	break;
-      case 4:
-	{
-	  constexpr int nthreads_per_chain_ = 4;
-	  return calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
-	}
-	break;
-      case 8:
-	{
-	  constexpr int nthreads_per_chain_ = 8;
-	  return calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
-	}
-	break;
-      case 16:
-	{
-	  constexpr int nthreads_per_chain_ = 16;
-	  return calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
-	}
-	break;
-      case 32:
-	{
-	  constexpr int nthreads_per_chain_ = 32;
-	  return calculate_buffer_size<nthreads_per_chain_>(plow_footprint);
-	}
-	break;
-      default:
-	throw std::exception();
       }
-    }
-    
 
+      void sort_plow_blocked_blocked(
+	  cudaStream_t stream,
+	  float* list,
+	  int list_size,
+	  int base_gap,
+	  int* relative_gaps,
+	  const int* relative_gaps_host,
+	  int nrelative_gaps,
+	  MacroTileSeries tile_series,
+	  int chain_offset,
+	  int nchains_per_block,
+	  int nthreads_per_chain,
+	  dim3 grid
+      ){
+	int shared_memory=0;
+	switch(nthreads_per_chain){
 
-    int plow_footprint_blocked_blocked_simple_configuration(
-	const int* relative_gaps,
-	int nrelative_gaps,
-	int nthreads_per_chain
-    ){
-      switch(nthreads_per_chain){
-      case 1:
-	{
-	constexpr int nthreads_per_chain_ = 1;
-	return simple_configuration::calculate_plow_footprint<nthreads_per_chain_>(
-	    relative_gaps,
-	    nrelative_gaps);
-	}
-	break;
-      case 2:
-	{
-	constexpr int nthreads_per_chain_ = 2;
-	return simple_configuration::calculate_plow_footprint<nthreads_per_chain_>(
-	    relative_gaps,
-	    nrelative_gaps);
-	}
-	break;
-      case 4:
-	{
-	constexpr int nthreads_per_chain_ = 4;
-	return simple_configuration::calculate_plow_footprint<nthreads_per_chain_>(
-	    relative_gaps,
-	    nrelative_gaps);
-	}
-	break;
-      case 8:
-	{
-	constexpr int nthreads_per_chain_ = 8;
-	return simple_configuration::calculate_plow_footprint<nthreads_per_chain_>(
-	    relative_gaps,
-	    nrelative_gaps);
-	}
-	break;
-      case 16:
-	{
-	constexpr int nthreads_per_chain_ = 16;
-	return simple_configuration::calculate_plow_footprint<nthreads_per_chain_>(
-	    relative_gaps,
-	    nrelative_gaps);
-	}
-	break;
-      case 32:
-	{
-	constexpr int nthreads_per_chain_ = 32;
-	return simple_configuration::calculate_plow_footprint<nthreads_per_chain_>(
-	    relative_gaps,
-	    nrelative_gaps);
-	}
-	break;
-
-      default:
-	throw std::exception();// we arent perpared for other nthreads_per_chain
+	case 1:
+	  {
+	    constexpr int nthreads = 1;
+	    shared_memory=
+	      calculate_buffer_size<nthreads>(
+		  calculate_plow_footprint<nthreads>(
+		      relative_gaps_host,
+		      nrelative_gaps)
+	      )*nchains_per_block*sizeof(float);
+	    sort_blocked_blocked<nthreads>
+	      <<<
+		grid,
+		  nchains_per_block*nthreads_per_chain,
+		  shared_memory,
+		  stream
+		  >>>
+	      (
+		  list,
+		  list_size,
+		  tile_series.first_tile_start,
+		  chain_offset,
+		  tile_series.tile_size,
+		  tile_series.tile_skip,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap
+	      );
+	  }
+	  break;
+	case 2:
+	  {
+	    constexpr int nthreads = 2;
+	    shared_memory=
+	      calculate_buffer_size<nthreads>(
+		  calculate_plow_footprint<nthreads>(
+		      relative_gaps_host,
+		      nrelative_gaps)
+	      )*nchains_per_block*sizeof(float);
+	    sort_blocked_blocked<nthreads>
+	      <<<
+		grid,
+		  nchains_per_block*nthreads_per_chain,
+		  shared_memory,
+		  stream
+		  >>>
+	      (
+		  list,
+		  list_size,
+		  tile_series.first_tile_start,
+		  chain_offset,
+		  tile_series.tile_size,
+		  tile_series.tile_skip,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap
+	      );
+	  }
+	  break;
+	case 4:
+	  {
+	    constexpr int nthreads = 4;
+	    shared_memory=
+	      calculate_buffer_size<nthreads>(
+		  calculate_plow_footprint<nthreads>(
+		      relative_gaps_host,
+		      nrelative_gaps)
+	      )*nchains_per_block*sizeof(float);
+	    sort_blocked_blocked<nthreads>
+	      <<<
+		grid,
+		  nchains_per_block*nthreads_per_chain,
+		  shared_memory,
+		  stream
+		  >>>
+	      (
+		  list,
+		  list_size,
+		  tile_series.first_tile_start,
+		  chain_offset,
+		  tile_series.tile_size,
+		  tile_series.tile_skip,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap
+	      );
+	  }
+	  break;
+	case 8:
+	  {
+	    constexpr int nthreads = 8;
+	    shared_memory=
+	      calculate_buffer_size<nthreads>(
+		  calculate_plow_footprint<nthreads>(
+		      relative_gaps_host,
+		      nrelative_gaps)
+	      )*nchains_per_block*sizeof(float);
+	    sort_blocked_blocked<nthreads>
+	      <<<
+		grid,
+		  nchains_per_block*nthreads_per_chain,
+		  shared_memory,
+		  stream
+		  >>>
+	      (
+		  list,
+		  list_size,
+		  tile_series.first_tile_start,
+		  chain_offset,
+		  tile_series.tile_size,
+		  tile_series.tile_skip,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap
+	      );
+	  }
+	  break;
+	case 16:
+	  {
+	    constexpr int nthreads = 16;
+	    shared_memory=
+	      calculate_buffer_size<nthreads>(
+		  calculate_plow_footprint<nthreads>(
+		      relative_gaps_host,
+		      nrelative_gaps)
+	      )*nchains_per_block*sizeof(float);
+	    sort_blocked_blocked<nthreads>
+	      <<<
+		grid,
+		  nchains_per_block*nthreads_per_chain,
+		  shared_memory,
+		  stream
+		  >>>
+	      (
+		  list,
+		  list_size,
+		  tile_series.first_tile_start,
+		  chain_offset,
+		  tile_series.tile_size,
+		  tile_series.tile_skip,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap
+	      );
+	  }
+	  break;
+	case 32:
+	  {
+	    constexpr int nthreads = 32;
+	    shared_memory=
+	      calculate_buffer_size<nthreads>(
+		  calculate_plow_footprint<nthreads>(
+		      relative_gaps_host,
+		      nrelative_gaps)
+	      )*nchains_per_block*sizeof(float);
+	    sort_blocked_blocked<nthreads>
+	      <<<
+		grid,
+		  nchains_per_block*nthreads_per_chain,
+		  shared_memory,
+		  stream
+		  >>>
+	      (
+		  list,
+		  list_size,
+		  tile_series.first_tile_start,
+		  chain_offset,
+		  tile_series.tile_size,
+		  tile_series.tile_skip,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap
+	      );
+	  }
+	  break;
+	default:
+	  throw std::exception();
+	}	
       }
-    }
-
-
-
-    void sort_plow_blocked_blocked_simple_configuration(
-	cudaStream_t stream,
-	float* list,
-	int list_size,
-	int base_gap,
-	int* relative_gaps,
-	const int* relative_gaps_host,
-	int nrelative_gaps,
-	MacroTileSeries tile_series,
-	int chain_offset,
-	int nchains_per_block,
-	int nthreads_per_chain,
-	dim3 grid
-    ){
-      int shared_memory=0;
-      switch(nthreads_per_chain){
-
-      case 1:
-	{
-	  constexpr int nthreads = 1;
-	  shared_memory=
-	    calculate_buffer_size<nthreads>(
-		simple_configuration::calculate_plow_footprint<nthreads>(
-		    relative_gaps_host,
-		    nrelative_gaps)
-	    )*nchains_per_block*sizeof(float);
-	  simple_configuration::sort_blocked_blocked<nthreads>
-	    <<<
-	      grid,
-		nchains_per_block*nthreads_per_chain,
-		shared_memory,
-		stream
-		>>>
-	    (
-		list,
-		list_size,
-		tile_series.first_tile_start,
-		chain_offset,
-		tile_series.tile_size,
-		tile_series.tile_skip,
-		relative_gaps,
-		nrelative_gaps,
-		base_gap
-	    );
-	}
-	break;
-      case 2:
-	{
-	  constexpr int nthreads = 2;
-	  shared_memory=
-	    calculate_buffer_size<nthreads>(
-		simple_configuration::calculate_plow_footprint<nthreads>(
-		    relative_gaps_host,
-		    nrelative_gaps)
-	    )*nchains_per_block*sizeof(float);
-	  simple_configuration::sort_blocked_blocked<nthreads>
-	    <<<
-	      grid,
-		nchains_per_block*nthreads_per_chain,
-		shared_memory,
-		stream
-		>>>
-	    (
-		list,
-		list_size,
-		tile_series.first_tile_start,
-		chain_offset,
-		tile_series.tile_size,
-		tile_series.tile_skip,
-		relative_gaps,
-		nrelative_gaps,
-		base_gap
-	    );
-	}
-	break;
-      case 4:
-	{
-	  constexpr int nthreads = 4;
-	  shared_memory=
-	    calculate_buffer_size<nthreads>(
-		simple_configuration::calculate_plow_footprint<nthreads>(
-		    relative_gaps_host,
-		    nrelative_gaps)
-	    )*nchains_per_block*sizeof(float);
-	  simple_configuration::sort_blocked_blocked<nthreads>
-	    <<<
-	      grid,
-		nchains_per_block*nthreads_per_chain,
-		shared_memory,
-		stream
-		>>>
-	    (
-		list,
-		list_size,
-		tile_series.first_tile_start,
-		chain_offset,
-		tile_series.tile_size,
-		tile_series.tile_skip,
-		relative_gaps,
-		nrelative_gaps,
-		base_gap
-	    );
-	}
-	break;
-      case 8:
-	{
-	  constexpr int nthreads = 8;
-	  shared_memory=
-	    calculate_buffer_size<nthreads>(
-		simple_configuration::calculate_plow_footprint<nthreads>(
-		    relative_gaps_host,
-		    nrelative_gaps)
-	    )*nchains_per_block*sizeof(float);
-	  simple_configuration::sort_blocked_blocked<nthreads>
-	    <<<
-	      grid,
-		nchains_per_block*nthreads_per_chain,
-		shared_memory,
-		stream
-		>>>
-	    (
-		list,
-		list_size,
-		tile_series.first_tile_start,
-		chain_offset,
-		tile_series.tile_size,
-		tile_series.tile_skip,
-		relative_gaps,
-		nrelative_gaps,
-		base_gap
-	    );
-	}
-	break;
-      case 16:
-	{
-	  constexpr int nthreads = 16;
-	  shared_memory=
-	    calculate_buffer_size<nthreads>(
-		simple_configuration::calculate_plow_footprint<nthreads>(
-		    relative_gaps_host,
-		    nrelative_gaps)
-	    )*nchains_per_block*sizeof(float);
-	  simple_configuration::sort_blocked_blocked<nthreads>
-	    <<<
-	      grid,
-		nchains_per_block*nthreads_per_chain,
-		shared_memory,
-		stream
-		>>>
-	    (
-		list,
-		list_size,
-		tile_series.first_tile_start,
-		chain_offset,
-		tile_series.tile_size,
-		tile_series.tile_skip,
-		relative_gaps,
-		nrelative_gaps,
-		base_gap
-	    );
-	}
-	break;
-      case 32:
-	{
-	  constexpr int nthreads = 32;
-	  shared_memory=
-	    calculate_buffer_size<nthreads>(
-		simple_configuration::calculate_plow_footprint<nthreads>(
-		    relative_gaps_host,
-		    nrelative_gaps)
-	    )*nchains_per_block*sizeof(float);
-	  simple_configuration::sort_blocked_blocked<nthreads>
-	    <<<
-	      grid,
-		nchains_per_block*nthreads_per_chain,
-		shared_memory,
-		stream
-		>>>
-	    (
-		list,
-		list_size,
-		tile_series.first_tile_start,
-		chain_offset,
-		tile_series.tile_size,
-		tile_series.tile_skip,
-		relative_gaps,
-		nrelative_gaps,
-		base_gap
-	    );
-	}
-	break;
-      default:
-	throw std::exception();
-      }	
-    }
     
 
     
-    void sort_plow_convex_convex_simple_configuration(
-	cudaStream_t stream,
-	float* list,
-	int list_size,
-	int base_gap,
-	int* relative_gaps,
-	const int* relative_gaps_host,
-	int nrelative_gaps,
-	MacroTileSeries tile_series,
-	int chain_offset,
-	int nchains_per_block,
-	int nthreads_per_chain,
-	dim3 grid
-    ){
-      int shared_memory=0;
-      switch(nthreads_per_chain){
+      void sort_plow_convex_convex(
+	  cudaStream_t stream,
+	  float* list,
+	  int list_size,
+	  int base_gap,
+	  int* relative_gaps,
+	  const int* relative_gaps_host,
+	  int nrelative_gaps,
+	  MacroTileSeries tile_series,
+	  int chain_offset,
+	  int nchains_per_block,
+	  int nthreads_per_chain,
+	  dim3 grid
+      ){
+	int shared_memory=0;
+	switch(nthreads_per_chain){
 
-      case 1:
-	{
-	  constexpr int nthreads = 1;
-	  shared_memory=
-	    calculate_buffer_size<nthreads>(
-		simple_configuration::calculate_plow_footprint<nthreads>(
-		    relative_gaps_host,
-		    nrelative_gaps)
-	    )*nchains_per_block*sizeof(float);
-	  simple_configuration::sort_convex_convex<nthreads>
-	    <<<
-	      grid,
-		nchains_per_block*nthreads_per_chain,
-		shared_memory,
-		stream
-		>>>
-	    (
-		list,
-		list_size,
-		tile_series.first_tile_start,
-		chain_offset,
-		tile_series.tile_size,
-		tile_series.tile_skip,
-		relative_gaps,
-		nrelative_gaps,
-		base_gap
-	    );
-	}
-	break;
-      case 2:
-	{
-	  constexpr int nthreads = 2;
-	  shared_memory=
-	    calculate_buffer_size<nthreads>(
-		simple_configuration::calculate_plow_footprint<nthreads>(
-		    relative_gaps_host,
-		    nrelative_gaps)
-	    )*nchains_per_block*sizeof(float);
-	  simple_configuration::sort_convex_convex<nthreads>
-	    <<<
-	      grid,
-		nchains_per_block*nthreads_per_chain,
-		shared_memory,
-		stream
-		>>>
-	    (
-		list,
-		list_size,
-		tile_series.first_tile_start,
-		chain_offset,
-		tile_series.tile_size,
-		tile_series.tile_skip,
-		relative_gaps,
-		nrelative_gaps,
-		base_gap
-	    );
-	}
-	break;
-      case 4:
-	{
-	  constexpr int nthreads = 4;
-	  shared_memory=
-	    calculate_buffer_size<nthreads>(
-		simple_configuration::calculate_plow_footprint<nthreads>(
-		    relative_gaps_host,
-		    nrelative_gaps)
-	    )*nchains_per_block*sizeof(float);
-	  simple_configuration::sort_convex_convex<nthreads>
-	    <<<
-	      grid,
-		nchains_per_block*nthreads_per_chain,
-		shared_memory,
-		stream
-		>>>
-	    (
-		list,
-		list_size,
-		tile_series.first_tile_start,
-		chain_offset,
-		tile_series.tile_size,
-		tile_series.tile_skip,
-		relative_gaps,
-		nrelative_gaps,
-		base_gap
-	    );
-	}
-	break;
-      case 8:
-	{
-	  constexpr int nthreads = 8;
-	  shared_memory=
-	    calculate_buffer_size<nthreads>(
-		simple_configuration::calculate_plow_footprint<nthreads>(
-		    relative_gaps_host,
-		    nrelative_gaps)
-	    )*nchains_per_block*sizeof(float);
-	  simple_configuration::sort_convex_convex<nthreads>
-	    <<<
-	      grid,
-		nchains_per_block*nthreads_per_chain,
-		shared_memory,
-		stream
-		>>>
-	    (
-		list,
-		list_size,
-		tile_series.first_tile_start,
-		chain_offset,
-		tile_series.tile_size,
-		tile_series.tile_skip,
-		relative_gaps,
-		nrelative_gaps,
-		base_gap
-	    );
-	}
-	break;
-      case 16:
-	{
-	  constexpr int nthreads = 16;
-	  shared_memory=
-	    calculate_buffer_size<nthreads>(
-		simple_configuration::calculate_plow_footprint<nthreads>(
-		    relative_gaps_host,
-		    nrelative_gaps)
-	    )*nchains_per_block*sizeof(float);
-	  simple_configuration::sort_convex_convex<nthreads>
-	    <<<
-	      grid,
-		nchains_per_block*nthreads_per_chain,
-		shared_memory,
-		stream
-		>>>
-	    (
-		list,
-		list_size,
-		tile_series.first_tile_start,
-		chain_offset,
-		tile_series.tile_size,
-		tile_series.tile_skip,
-		relative_gaps,
-		nrelative_gaps,
-		base_gap
-	    );
-	}
-	break;
-      case 32:
-	{
-	  constexpr int nthreads = 32;
-	  shared_memory=
-	    calculate_buffer_size<nthreads>(
-		simple_configuration::calculate_plow_footprint<nthreads>(
-		    relative_gaps_host,
-		    nrelative_gaps)
-	    )*nchains_per_block*sizeof(float);
-	  simple_configuration::sort_convex_convex<nthreads>
-	    <<<
-	      grid,
-		nchains_per_block*nthreads_per_chain,
-		shared_memory,
-		stream
-		>>>
-	    (
-		list,
-		list_size,
-		tile_series.first_tile_start,
-		chain_offset,
-		tile_series.tile_size,
-		tile_series.tile_skip,
-		relative_gaps,
-		nrelative_gaps,
-		base_gap
-	    );
-	}
-	break;
-      default:
-	throw std::exception();
-      }	      
-    }
+	case 1:
+	  {
+	    constexpr int nthreads = 1;
+	    shared_memory=
+	      calculate_buffer_size<nthreads>(
+		  calculate_plow_footprint<nthreads>(
+		      relative_gaps_host,
+		      nrelative_gaps)
+	      )*nchains_per_block*sizeof(float);
+	    sort_convex_convex<nthreads>
+	      <<<
+		grid,
+		  nchains_per_block*nthreads_per_chain,
+		  shared_memory,
+		  stream
+		  >>>
+	      (
+		  list,
+		  list_size,
+		  tile_series.first_tile_start,
+		  chain_offset,
+		  tile_series.tile_size,
+		  tile_series.tile_skip,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap
+	      );
+	  }
+	  break;
+	case 2:
+	  {
+	    constexpr int nthreads = 2;
+	    shared_memory=
+	      calculate_buffer_size<nthreads>(
+		  calculate_plow_footprint<nthreads>(
+		      relative_gaps_host,
+		      nrelative_gaps)
+	      )*nchains_per_block*sizeof(float);
+	    sort_convex_convex<nthreads>
+	      <<<
+		grid,
+		  nchains_per_block*nthreads_per_chain,
+		  shared_memory,
+		  stream
+		  >>>
+	      (
+		  list,
+		  list_size,
+		  tile_series.first_tile_start,
+		  chain_offset,
+		  tile_series.tile_size,
+		  tile_series.tile_skip,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap
+	      );
+	  }
+	  break;
+	case 4:
+	  {
+	    constexpr int nthreads = 4;
+	    shared_memory=
+	      calculate_buffer_size<nthreads>(
+		  calculate_plow_footprint<nthreads>(
+		      relative_gaps_host,
+		      nrelative_gaps)
+	      )*nchains_per_block*sizeof(float);
+	    sort_convex_convex<nthreads>
+	      <<<
+		grid,
+		  nchains_per_block*nthreads_per_chain,
+		  shared_memory,
+		  stream
+		  >>>
+	      (
+		  list,
+		  list_size,
+		  tile_series.first_tile_start,
+		  chain_offset,
+		  tile_series.tile_size,
+		  tile_series.tile_skip,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap
+	      );
+	  }
+	  break;
+	case 8:
+	  {
+	    constexpr int nthreads = 8;
+	    shared_memory=
+	      calculate_buffer_size<nthreads>(
+		  calculate_plow_footprint<nthreads>(
+		      relative_gaps_host,
+		      nrelative_gaps)
+	      )*nchains_per_block*sizeof(float);
+	    sort_convex_convex<nthreads>
+	      <<<
+		grid,
+		  nchains_per_block*nthreads_per_chain,
+		  shared_memory,
+		  stream
+		  >>>
+	      (
+		  list,
+		  list_size,
+		  tile_series.first_tile_start,
+		  chain_offset,
+		  tile_series.tile_size,
+		  tile_series.tile_skip,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap
+	      );
+	  }
+	  break;
+	case 16:
+	  {
+	    constexpr int nthreads = 16;
+	    shared_memory=
+	      calculate_buffer_size<nthreads>(
+		  calculate_plow_footprint<nthreads>(
+		      relative_gaps_host,
+		      nrelative_gaps)
+	      )*nchains_per_block*sizeof(float);
+	    sort_convex_convex<nthreads>
+	      <<<
+		grid,
+		  nchains_per_block*nthreads_per_chain,
+		  shared_memory,
+		  stream
+		  >>>
+	      (
+		  list,
+		  list_size,
+		  tile_series.first_tile_start,
+		  chain_offset,
+		  tile_series.tile_size,
+		  tile_series.tile_skip,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap
+	      );
+	  }
+	  break;
+	case 32:
+	  {
+	    constexpr int nthreads = 32;
+	    shared_memory=
+	      calculate_buffer_size<nthreads>(
+		  calculate_plow_footprint<nthreads>(
+		      relative_gaps_host,
+		      nrelative_gaps)
+	      )*nchains_per_block*sizeof(float);
+	    sort_convex_convex<nthreads>
+	      <<<
+		grid,
+		  nchains_per_block*nthreads_per_chain,
+		  shared_memory,
+		  stream
+		  >>>
+	      (
+		  list,
+		  list_size,
+		  tile_series.first_tile_start,
+		  chain_offset,
+		  tile_series.tile_size,
+		  tile_series.tile_skip,
+		  relative_gaps,
+		  nrelative_gaps,
+		  base_gap
+	      );
+	  }
+	  break;
+	default:
+	  throw std::exception();
+	}	      
+      }
 
+    }  // namespace unbuffered_gaps
     
-  }
-}
+    
+  } // namespace internal
+} // namespace prattsort
