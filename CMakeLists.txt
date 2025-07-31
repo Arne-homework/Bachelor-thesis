@@ -41,7 +41,8 @@ target_include_directories(prattsort PUBLIC include)
 # These tests can use the Catch2-provided main
 add_executable(tests tests/basic_sort_test.cpp
 		     tests/stream_aware_sorting_extracted_chain.cpp
-		     tests/stream_aware_sorting_plow.cpp
+		     tests/stream_aware_sorting_plow_simple_configuration.cpp
+		     tests/stream_aware_sorting_plow_unbuffered_gaps.cpp
 		     test_utility/fill_sort.cpp
                      )
 		       

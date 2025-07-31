@@ -3,6 +3,7 @@
 
 #include <string>
 #include <vector>
+#include <array>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -16,7 +17,51 @@
 
 
 
-TEST_CASE("testing steam aware plow with blocked blocked ends ","[stream_aware][e1000][plow][unbuffered_gaps][blocked_blocked]"){
+
+
+
+
+TEST_CASE("testing plow_footrpint calculations of steam aware plow, unbuffered gaps configuration", "[stream_aware][plow][unbuffered_gaps][plow_footprint]"){
+  using namespace prattsort::internal::unbuffered_gaps;
+  SECTION("1 ;1"){
+    const std::array<int, 1> gaps = {{1}};
+    CHECK(2 == plow_footprint(gaps.data(),gaps.size() ,1 ));
+  }
+  SECTION("1,2 ;1"){
+    const std::array<int, 2> gaps = {{1,2}};
+    CHECK(4 == plow_footprint(gaps.data(),gaps.size() ,1 ));
+  }
+  SECTION("1,2,3,6 ;1"){
+    const std::array<int, 4> gaps = {{1,2,3,6}};
+    CHECK(13 == plow_footprint(gaps.data(),gaps.size() ,1 ));
+  }
+  SECTION("1 ;2"){
+    const std::array<int, 1> gaps = {{1}};
+    CHECK(3 == plow_footprint(gaps.data(),gaps.size() ,2 ));
+  }
+  SECTION("1,2 ;4"){
+    const std::array<int, 2> gaps = {{1,2}};
+    CHECK(7 == plow_footprint(gaps.data(),gaps.size() ,4 ));
+  }
+  SECTION("1,2,3,6 ;32"){
+    const std::array<int, 4> gaps = {{1,2,3,6}};
+    CHECK(44 == plow_footprint(gaps.data(),gaps.size() ,32 ));
+  }
+}
+
+
+TEST_CASE("testing calculate_total_buffer_size_bytes calculations of steam aware plow, unbuffered gaps configuration", "[stream_aware][plow][unbuffered_gaps][calculate_total_buffer_size_byte]"){
+  static_assert(sizeof(float)==4);
+  using namespace prattsort::internal::unbuffered_gaps;
+  CHECK(64== calculate_total_buffer_size_bytes(1,4,4));
+  CHECK(4== calculate_total_buffer_size_bytes(1,1,1));
+  CHECK((32*1+1)*4== calculate_total_buffer_size_bytes(16,1,1));
+  CHECK((32*1+1)*4== calculate_total_buffer_size_bytes(33,1,1));  
+}
+
+
+
+TEST_CASE("testing steam aware plow with blocked blocked ends  unbuffered gaps configuration","[stream_aware][e1000][plow][unbuffered_gaps][blocked_blocked]"){
   using namespace prattsort::internal;
   using namespace prattsort::internal::unbuffered_gaps;
   using namespace prattsort_utility;
@@ -304,7 +349,7 @@ TEST_CASE("testing steam aware plow with blocked blocked ends ","[stream_aware][
 }
 
 
-TEST_CASE("testing steam aware plow with convex convex ends","[stream_aware][e1000][plow][unbuffered_gaps][convex_convex]"){
+TEST_CASE("testing steam aware plow with convex convex ends unbuffered gaps configuration","[stream_aware][e1000][plow][unbuffered_gaps][convex_convex]"){
   using namespace prattsort::internal;
   using namespace prattsort::internal::unbuffered_gaps;
   using namespace prattsort_utility;
@@ -681,7 +726,7 @@ TEST_CASE("testing steam aware plow with convex convex ends","[stream_aware][e10
 }
 
 
-TEST_CASE("testing steam aware plow combined","[stream_aware][e1000][plow][unbuffered_gaps][combined]"){
+TEST_CASE("testing steam aware plow combined unbuffered gaps configuration","[stream_aware][e1000][plow][unbuffered_gaps][combined]"){
   using namespace prattsort::internal;
   using namespace prattsort::internal::unbuffered_gaps;
   using namespace prattsort_utility;
