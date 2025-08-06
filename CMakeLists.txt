@@ -21,7 +21,8 @@ set_target_properties(range_v3 PROPERTIES
 add_library(prattsort STATIC
                      src/basic_sort.cu
 		     src/stream_aware_sorting_extracted_chain.cu
-		     src/stream_aware_sorting_plow.cu
+		     src/stream_aware_sorting_plow_unbuffered_gaps.cu
+		     src/stream_aware_sorting_plow_simple_configuration.cu
 		     )
 
 if (CMAKE_BUILD_TYPE STREQUAL "Release")
