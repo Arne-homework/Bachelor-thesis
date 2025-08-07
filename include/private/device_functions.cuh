@@ -81,6 +81,7 @@ namespace prattsort{
     void __device__ lockstep_compare_exchange_kernel(thread_tile_t thread_tile,
 						     float* left,
 						     float*right){
+      // generally a thread_tile should be a subset of a warp, so the sync becomes a noop.
       float leftr = *left;
       thread_tile.sync();
       float rightr = *right;

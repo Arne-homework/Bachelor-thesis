@@ -285,7 +285,8 @@ static void BM_plow_combined_unbuffered_gaps_e20M(benchmark::State& state){
   constexpr int nelements_per_memory_transaction = 8;
     
   const int macro_tile_length = (nelements/nmacro_tiles + nelements_per_memory_transaction -1)/nelements_per_memory_transaction*nelements_per_memory_transaction;
-  if ( ( plow_footprint*base_gap >= macro_tile_length)
+  if ( ( nmacro_tiles == 3 and plow_footprint*base_gap >= macro_tile_length) 
+       or ( nmacro_tiles > 3 and 2*plow_footprint*base_gap >= macro_tile_length)
        or (plow_footprint*base_gap >= nelements-(nmacro_tiles-1)*macro_tile_length) ){
     state.SkipWithError("tile becomes too small");
   }
@@ -577,7 +578,301 @@ static void BM_plow_combined_simple_configuration_e20M(benchmark::State& state){
   constexpr int nelements_per_memory_transaction = 8;
     
   const int macro_tile_length = (nelements/nmacro_tiles + nelements_per_memory_transaction -1)/nelements_per_memory_transaction*nelements_per_memory_transaction;
-  if ( ( plow_footprint*base_gap >= macro_tile_length)
+  if ( ( nmacro_tiles == 3 and plow_footprint*base_gap >= macro_tile_length) 
+       or ( nmacro_tiles > 3 and 2*plow_footprint*base_gap >= macro_tile_length)
+       or (plow_footprint*base_gap >= nelements-(nmacro_tiles-1)*macro_tile_length) ){
+    state.SkipWithError("tile becomes too small");
+  }
+  
+  int chain_offset = 0;
+  MacroTileSeries convex_tile_series{};
+  convex_tile_series.first_tile_start = macro_tile_length;
+  convex_tile_series.tile_size = macro_tile_length;
+  convex_tile_series.tile_skip = 2*macro_tile_length;
+  
+  
+  dim3 convex_grid(nblocks,nmacro_tiles/2);
+
+  MacroTileSeries blocked_tile_series{};
+  blocked_tile_series.first_tile_start = 0;
+  blocked_tile_series.tile_size = macro_tile_length;
+  blocked_tile_series.tile_skip = macro_tile_length*2;
+  
+  
+  dim3 blocked_grid(nblocks,nmacro_tiles/2+1);
+  
+  
+  for(auto _: state){
+    if(nmacro_tiles/2 >1){
+      sort_plow_convex_convex(
+	  stream1,
+	  list_on_device_uptr.get(),
+	  list.size(),
+	  base_gap,
+	  relative_gaps_on_device_uptr.get(),
+	  relative_gaps.data(),
+	  relative_gaps.size(),
+	  convex_tile_series,
+	  chain_offset,
+	  nchains_per_block,
+	  nthreads_per_chain,
+	  convex_grid
+      );
+    }
+    sort_plow_blocked_blocked(
+	stream1,
+	list_on_device_uptr.get(),
+	list.size(),
+	base_gap,
+	relative_gaps_on_device_uptr.get(),
+	relative_gaps.data(),
+	relative_gaps.size(),
+	blocked_tile_series,
+	chain_offset,
+	nchains_per_block,
+	nthreads_per_chain,
+	blocked_grid
+    );
+    
+    cudaStreamSynchronize(stream1);
+  }
+}
+
+
+
+static void BM_plow_blocked_galloping_kernels_e20M(benchmark::State& state){
+  using namespace prattsort::internal;
+  using namespace prattsort::internal::galloping_kernels;
+  using namespace prattsort_utility;
+  constexpr int nelements = 20'000'000;
+  std::vector<float> list(nelements);
+  const int seed = 4243414;
+  random_fill(list, seed, 20'000'000);
+
+  auto list_on_device_uptr  = sync_copy_to_device(list);
+
+  const int base_gap = static_cast<int>(std::pow(2.0,state.range(0)));
+
+  auto generator = prattsort::RowwisePassGenerator((nelements+base_gap-1)/base_gap);
+  
+  std::vector<int> relative_gaps{
+    1,
+    2,
+    3,
+    3*2,
+    3*3,
+    3*3*2,
+    3*3*3,
+    3*3*3*2
+  };
+  state.counters["base_gap pow2"] = state.range(0);
+  state.counters["base_gap pow3"] = 0;
+  state.counters["number of gaps"] = relative_gaps.size();
+
+  auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+
+
+  cudaStream_t stream1;
+  cudaStreamCreate(&stream1);
+
+  const int nchains_per_block = state.range(1) ;
+  const int nthreads_per_chain = 32/nchains_per_block;
+  const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+  state.counters["nchains_per_block"] = nchains_per_block;
+  state.counters["nthreads_per_chain"] = nthreads_per_chain;
+  state.counters["blockDim.x"] = nblocks;
+  state.counters["blockDim.y"] = 1;
+  state.counters["plow_footprint"] = plow_footprint(
+      relative_gaps.data(),
+      relative_gaps.size(),
+      nthreads_per_chain
+  );
+
+  
+    
+  const int chain_offset = 0;
+  MacroTileSeries tile_series{};
+  tile_series.first_tile_start = 0;
+  tile_series.tile_size = nelements ;
+  tile_series.tile_skip = nelements;
+
+  
+  dim3 grid(nblocks,1);
+  
+  for(auto _: state){
+
+    sort_plow_blocked_blocked(
+	stream1,
+	list_on_device_uptr.get(),
+	list.size(),
+	base_gap,
+	relative_gaps_on_device_uptr.get(),
+	relative_gaps.data(),
+	relative_gaps.size(),
+	tile_series,
+	chain_offset,
+	nchains_per_block,
+	nthreads_per_chain,
+	grid
+    );
+    
+    cudaStreamSynchronize(stream1);
+  }
+}
+
+
+
+static void BM_plow_convex_galloping_kernels_e20M(benchmark::State& state){
+  using namespace prattsort::internal;
+  using namespace prattsort::internal::galloping_kernels;
+  using namespace prattsort_utility;
+  constexpr int nelements = 20'000'000;
+  std::vector<float> list(nelements);
+  const int seed = 4243414;
+  random_fill(list, seed, 20'000'000);
+
+  auto list_on_device_uptr  = sync_copy_to_device(list);
+
+  const int base_gap = static_cast<int>(std::pow(2.0,state.range(0)));
+
+  auto generator = prattsort::RowwisePassGenerator((nelements+base_gap-1)/base_gap);
+  
+  std::vector<int> relative_gaps{
+    1,
+    2,
+    3,
+    3*2,
+    3*3,
+    3*3*2,
+    3*3*3,
+    3*3*3*2
+  };
+  
+  state.counters["base_gap pow2"] = state.range(0);
+  state.counters["base_gap pow3"] = 0;
+  state.counters["number of gaps"] = relative_gaps.size();
+
+  auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+
+
+  cudaStream_t stream1;
+  cudaStreamCreate(&stream1);
+
+  const int nchains_per_block = state.range(1) ;
+  const int nthreads_per_chain = 32/nchains_per_block;
+  const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+  state.counters["nchains_per_block"] = nchains_per_block;
+  state.counters["nthreads_per_chain"] = nthreads_per_chain;
+  state.counters["blockDim.x"] = nblocks;
+  state.counters["blockDim.y"] = 1;
+
+
+  const int negative_length = 1'000'000;
+
+  const int plow_footprint =unbuffered_gaps::plow_footprint(
+      relative_gaps.data(),
+      relative_gaps.size(),
+      nthreads_per_chain
+  );
+  state.counters["plow_footprint"] = plow_footprint ;
+  
+  int chain_offset = 0;
+  MacroTileSeries tile_series{};
+  tile_series.first_tile_start = negative_length;
+  tile_series.tile_size = nelements - 2 * negative_length;
+  tile_series.tile_skip = nelements;
+
+  if (plow_footprint*base_gap >= negative_length){
+    throw std::exception();
+  }
+  
+  dim3 grid(nblocks);
+  
+  for(auto _: state){
+
+    sort_plow_convex_convex(
+	stream1,
+	list_on_device_uptr.get(),
+	list.size(),
+	base_gap,
+	relative_gaps_on_device_uptr.get(),
+	relative_gaps.data(),
+	relative_gaps.size(),
+	tile_series,
+	chain_offset,
+	nchains_per_block,
+	nthreads_per_chain,
+	grid
+    );
+    
+    cudaStreamSynchronize(stream1);
+  }
+}
+
+
+
+static void BM_plow_combined_galloping_kernels_e20M(benchmark::State& state){
+  using namespace prattsort::internal;
+  using namespace prattsort::internal::galloping_kernels;
+  using namespace prattsort_utility;
+  constexpr int nelements = 20'000'000;
+  std::vector<float> list(nelements);
+  const int seed = 4243414;
+  random_fill(list, seed, 20'000'000);
+
+  auto list_on_device_uptr  = sync_copy_to_device(list);
+
+  const int base_gap = static_cast<int>(std::pow(2.0,state.range(0)));
+
+  auto generator = prattsort::RowwisePassGenerator((nelements+base_gap-1)/base_gap);
+  
+  std::vector<int> relative_gaps{
+    1,
+    2,
+    3,
+    3*2,
+    3*3,
+    3*3*2,
+    3*3*3,
+    3*3*3*2
+  };
+  
+  state.counters["base_gap pow2"] = state.range(0);
+  state.counters["base_gap pow3"] = 0;
+  state.counters["number of gaps"] = relative_gaps.size();
+
+  auto relative_gaps_on_device_uptr  = sync_copy_to_device(relative_gaps);
+
+
+  cudaStream_t stream1;
+  cudaStreamCreate(&stream1);
+
+  const int nchains_per_block = state.range(1) ;
+  const int nthreads_per_chain = 32/nchains_per_block;
+  const int nblocks = (base_gap +nchains_per_block -1)/nchains_per_block; 
+  state.counters["nchains_per_block"] = nchains_per_block;
+  state.counters["nthreads_per_chain"] = nthreads_per_chain;
+  state.counters["blockDim.x"] = nblocks;
+  state.counters["blockDim.y"] = 1;
+
+
+  const int plow_footprint =unbuffered_gaps::plow_footprint(
+      relative_gaps.data(),
+      relative_gaps.size(),
+      nthreads_per_chain
+  );
+  
+  state.counters["plow_footprint"] = plow_footprint ;
+
+  const int nmacro_tiles = state.range(2);
+
+  assert(nmacro_tiles%2 == 1);
+
+  constexpr int nelements_per_memory_transaction = 8;
+    
+  const int macro_tile_length = (nelements/nmacro_tiles + nelements_per_memory_transaction -1)/nelements_per_memory_transaction*nelements_per_memory_transaction;
+  if ( ( nmacro_tiles == 3 and plow_footprint*base_gap >= macro_tile_length) 
+       or ( nmacro_tiles > 3 and 2*plow_footprint*base_gap >= macro_tile_length)
        or (plow_footprint*base_gap >= nelements-(nmacro_tiles-1)*macro_tile_length) ){
     state.SkipWithError("tile becomes too small");
   }
@@ -693,7 +988,20 @@ BENCHMARK(BM_plow_convex_simple_configuration_e20M)->ArgsProduct({
     benchmark::CreateRange(1,32,2)
   });
 
-
-
 BENCHMARK(BM_plow_combined_simple_configuration_e20M)->
+Apply(ArgumentsForCombinedPlow1);
+
+
+
+BENCHMARK(BM_plow_blocked_galloping_kernels_e20M)->ArgsProduct({
+    benchmark::CreateDenseRange(0,16,2),
+    benchmark::CreateRange(1,32,2)
+  });
+
+BENCHMARK(BM_plow_convex_galloping_kernels_e20M)->ArgsProduct({
+    benchmark::CreateDenseRange(0,10,2),
+    benchmark::CreateRange(1,32,2)
+  });
+
+BENCHMARK(BM_plow_combined_galloping_kernels_e20M)->
 Apply(ArgumentsForCombinedPlow1);
