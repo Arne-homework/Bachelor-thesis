@@ -582,7 +582,7 @@ namespace prattsort{
 	  copy_gaps(gaps, ngaps, gaps_buffer);
 	  
 	  int nlarge_gaps =0;
-	  for(int igaps=ngaps-1; igaps >= 0 ; --igaps ){
+	  for(int igaps=ngaps-1 ; igaps >= 0 ; --igaps ){
 	    if(gaps[igaps] < nthreads_per_chain){
 	      break;
 	    }
