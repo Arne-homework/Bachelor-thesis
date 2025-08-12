@@ -6,7 +6,7 @@ import math
 
 from collections import defaultdict
 
-parse_re = re.compile(r"BM_plow_combined_simple_configuration_e20M/(\d+)/(\d+)/(\d+)")
+parse_re = re.compile(r"BM_plow_.*_e20M/(\d+)/(\d+)/(\d+)")
 
 class Table:
     def __init__(self):
