@@ -454,8 +454,8 @@ namespace prattsort{
 	    }
 	    list_next_load = thread_tile.shfl(list_next_load, 0) + thread_tile.thread_rank()*base_gap;
 	    list_next_unload = thread_tile.shfl(list_next_unload,0)+ thread_tile.thread_rank()*base_gap;
-	    ibuffer_next_load = thread_tile.shfl(ibuffer_next_load,0)+thread_tile.thread_rank();
-	    ibuffer_next_unload = thread_tile.shfl(ibuffer_next_unload,0)+thread_tile.thread_rank();
+	    ibuffer_next_load = add_to_index(thread_tile.shfl(ibuffer_next_load,0),thread_tile.thread_rank(), buffer_size);
+	    ibuffer_next_unload = add_to_index(thread_tile.shfl(ibuffer_next_unload,0),thread_tile.thread_rank(), buffer_size);
 	    
 	    for (int istep=0; istep < nsteps  ; istep++){
 	      lockstep_advance_plow<nthreads_per_chain>(
@@ -595,8 +595,8 @@ namespace prattsort{
 	    }
 	    list_next_load = thread_tile.shfl(list_next_load, 0) + thread_tile.thread_rank()*base_gap;
 	    list_next_unload = thread_tile.shfl(list_next_unload,0)+ thread_tile.thread_rank()*base_gap;
-	    ibuffer_next_load = thread_tile.shfl(ibuffer_next_load,0)+thread_tile.thread_rank();
-	    ibuffer_next_unload = thread_tile.shfl(ibuffer_next_unload,0)+thread_tile.thread_rank();
+	    ibuffer_next_load = add_to_index(thread_tile.shfl(ibuffer_next_load,0),thread_tile.thread_rank(), buffer_size);
+	    ibuffer_next_unload = add_to_index(thread_tile.shfl(ibuffer_next_unload,0),thread_tile.thread_rank(),buffer_size);
 	    
 	    for (int istep=0; istep < nsteps  ; istep++){
 	      lockstep_advance_plow<nthreads_per_chain>(
