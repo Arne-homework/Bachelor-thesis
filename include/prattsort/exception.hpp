@@ -37,6 +37,11 @@ namespace prattsort{
    */
   class unhandled_size: std::exception{
   };
+
+  /** @brief an exception denoting that the implementation is not prepared to this value of an parameter 
+   */
+  class unhandled_parameter: std::exception{
+  };
 }
 
 #endif //PRATTSORT_PRATTSORT_EXCEPTION_HPP
