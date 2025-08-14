@@ -165,7 +165,7 @@ namespace prattsort{
 
 
 
-	/** @brief calculates the total of a convex tile with the neighboring tile for a single chain
+	/** @brief calculates the total overlap of a convex tile with the neighboring tile for a single chain
 	 *
 	 * 
 	 */

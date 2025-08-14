@@ -168,7 +168,12 @@ namespace prattsort{
     } // namespace unbuffered_gaps
 
     namespace simple_configuration{
-
+      int determine_convex_overlap(
+	  const int* const host_gaps,
+	  const int ngaps,
+	  const int base_gap
+      );
+      
       int  calculate_total_buffer_size_bytes(
 	  const int * relative_gaps,
 	  int nrelative_gaps,
@@ -176,9 +181,7 @@ namespace prattsort{
 	  int nchains_per_block
       );
 
-
-
-      int plow_footprint(
+      int determine_dynamic_plow_footprint(
 	  const int* relative_gaps,
 	  int nrelative_gaps,
 	  int nthreads_per_chain

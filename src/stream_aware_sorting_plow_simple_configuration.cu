@@ -96,6 +96,21 @@ namespace prattsort{
 
 
 
+	/** @brief copies gaps from device memory to a buffer (in shared_memory)
+	 *
+	 */
+	void __device__ copy_gaps(
+	    const int * const gaps_list,
+	    const int ngaps,
+	    int * const gaps_buffer
+	){
+	  for (int igap=0; igap<ngaps; igap++){
+	    *(gaps_buffer+igap) = *(gaps_list+igap);
+	  }
+	}
+
+
+
 	/** @brief  execute the gaps in a plow.
 	 *
 	 * can also be used for a partial plow.
@@ -142,36 +157,64 @@ namespace prattsort{
 
 
 
-	/** @brief copies gaps from device memory to a buffer (in shared_memory)
+	/** @brief calculates the total overlap of a convex tile with the neighboring tile for a single chain
 	 *
+	 * 
 	 */
-	void __device__ copy_gaps(
-	    const int * const gaps_list,
-	    const int ngaps,
-	    int * const gaps_buffer
+	__device__ __host__ int calculate_convex_overlap_per_chain(
+	    const int* const gaps,
+	    const int ngaps
 	){
-	  for (int igap=0; igap<ngaps; igap++){
-	    *(gaps_buffer+igap) = *(gaps_list+igap);
+	  int sum =0;
+	  for(int igap =0; igap<ngaps;++igap){
+	    sum += gaps[igap];
 	  }
+	  return sum;
 	}
 
 
 
-	/** @brief calculates the size of the plow in the shared buffer.
+	/** @brief calculates the total overlap of a convex macrotile with the neighboring tile 
 	 *
-	 * 
+	 * the value is for the overlap at one side
 	 */
-	template<int nthreads_per_chain=1>
-	__device__ __host__ int calculate_plow_footprint(
+	__device__ __host__ int calculate_convex_overlap(
+	    const int* const gaps,
+	    const int ngaps,
+	    const int base_gap
+	){
+	  return calculate_convex_overlap_per_chain(gaps, ngaps)*base_gap;
+	}
+
+
+
+	/** @brief calculates the static size of the plow in the shared buffer 
+	 *
+	 * "static" means it is excluding the elements to be loaded before the elements are unloaded.
+	 */
+	__device__ __host__ int calculate_static_plow_footprint(
 	    const int* const  gaps,
 	    const int ngaps
 	){
-	  //for this configuration the plow footprint is simply the sum of gaps plus the number of threads per chain.  
-	  int footprint = nthreads_per_chain;
+	  int footprint = 0;
 	  for (int igap=0; igap < ngaps; ++igap){
 	    footprint += gaps[igap];
 	  }
 	  return footprint;
+	}
+
+   
+
+	/** @brief calculates the dynamic size of the plow in the shared buffer 
+	 *
+	 * "dynamic" means it is including the elements to be loaded before the next elements are unloaded.
+	 */
+	template<int nthreads_per_chain=1>
+	__device__ __host__ int calculate_dynamic_plow_footprint(
+	    const int* const  gaps,
+	    const int ngaps
+	){
+	  return calculate_static_plow_footprint(gaps, ngaps)+nthreads_per_chain;
 	}
 
    
@@ -400,7 +443,7 @@ namespace prattsort{
 	  thread_tile_t thread_tile = cg::tiled_partition<nthreads_per_chain, cg::thread_block>(block_group);
   
 	      
-	  const int plow_footprint = calculate_plow_footprint<nthreads_per_chain>(gaps_buffer, ngaps);
+	  const int plow_footprint = calculate_dynamic_plow_footprint<nthreads_per_chain>(gaps_buffer, ngaps);
 	  const int buffer_size = calculate_buffer_size_per_chain<nthreads_per_chain>(plow_footprint);
 	  assert(buffer_size % nthreads_per_chain == 0);
 	  // buffer of the current thread. The thread has a buffer of size
@@ -540,7 +583,7 @@ namespace prattsort{
 	  thread_tile_t thread_tile = cg::tiled_partition<nthreads_per_chain, cg::thread_block>(block_group);
   
 	      
-	  const int plow_footprint = calculate_plow_footprint<nthreads_per_chain>(gaps_buffer, ngaps);
+	  const int plow_footprint = calculate_dynamic_plow_footprint<nthreads_per_chain>(gaps_buffer, ngaps);
 	  const int buffer_size = calculate_buffer_size_per_chain<nthreads_per_chain>(plow_footprint);
 	  assert(buffer_size % nthreads_per_chain == 0);
 	  // buffer of the current thread. The thread has a buffer of size
@@ -650,7 +693,17 @@ namespace prattsort{
 
 
 
-      int plow_footprint(
+      int determine_convex_overlap(
+	    const int* const gaps,
+	    const int ngaps,
+	    const int base_gap
+      ){
+	return calculate_convex_overlap(gaps, ngaps, base_gap);
+      }
+
+	
+
+      int determine_dynamic_plow_footprint(
 	  const int * const  relative_gaps,
 	  const int nrelative_gaps,
 	  const int nthreads_per_chain
@@ -659,7 +712,7 @@ namespace prattsort{
 	case 1:
 	  {
 	    constexpr int nthreads_per_chain_ = 1;
-	    return calculate_plow_footprint<nthreads_per_chain_>(
+	    return calculate_dynamic_plow_footprint<nthreads_per_chain_>(
 		relative_gaps,
 		nrelative_gaps);
 	  }
@@ -667,7 +720,7 @@ namespace prattsort{
 	case 2:
 	  {
 	    constexpr int nthreads_per_chain_ = 2;
-	    return calculate_plow_footprint<nthreads_per_chain_>(
+	    return calculate_dynamic_plow_footprint<nthreads_per_chain_>(
 		relative_gaps,
 		nrelative_gaps);
 	  }
@@ -675,7 +728,7 @@ namespace prattsort{
 	case 4:
 	  {
 	    constexpr int nthreads_per_chain_ = 4;
-	    return calculate_plow_footprint<nthreads_per_chain_>(
+	    return calculate_dynamic_plow_footprint<nthreads_per_chain_>(
 		relative_gaps,
 		nrelative_gaps);
 	  }
@@ -683,7 +736,7 @@ namespace prattsort{
 	case 8:
 	  {
 	    constexpr int nthreads_per_chain_ = 8;
-	    return calculate_plow_footprint<nthreads_per_chain_>(
+	    return calculate_dynamic_plow_footprint<nthreads_per_chain_>(
 		relative_gaps,
 		nrelative_gaps);
 	  }
@@ -691,7 +744,7 @@ namespace prattsort{
 	case 16:
 	  {
 	    constexpr int nthreads_per_chain_ = 16;
-	    return calculate_plow_footprint<nthreads_per_chain_>(
+	    return calculate_dynamic_plow_footprint<nthreads_per_chain_>(
 		relative_gaps,
 		nrelative_gaps);
 	  }
@@ -699,7 +752,7 @@ namespace prattsort{
 	case 32:
 	  {
 	    constexpr int nthreads_per_chain_ = 32;
-	    return calculate_plow_footprint<nthreads_per_chain_>(
+	    return calculate_dynamic_plow_footprint<nthreads_per_chain_>(
 		relative_gaps,
 		nrelative_gaps);
 	  }
@@ -719,7 +772,7 @@ namespace prattsort{
 	  const int nchains_per_block
       ){
 	static_assert(sizeof(float)==sizeof(int));
-	const int the_plow_footprint = plow_footprint(gaps, ngaps,nthreads_per_chain);
+	const int the_plow_footprint = determine_dynamic_plow_footprint(gaps, ngaps, nthreads_per_chain);
 	int total_buffer_size_elements =0;
 	switch(nthreads_per_chain){
 	case 1:
@@ -765,6 +818,7 @@ namespace prattsort{
 	  +ngaps*sizeof(int);
       }
 
+      
 
       void sort_plow_blocked_blocked(
 	  cudaStream_t stream,

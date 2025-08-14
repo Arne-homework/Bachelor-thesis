@@ -385,7 +385,7 @@ static void BM_plow_blocked_simple_configuration_e20M(benchmark::State& state){
   state.counters["nthreads_per_chain"] = nthreads_per_chain;
   state.counters["blockDim.x"] = nblocks;
   state.counters["blockDim.y"] = 1;
-  state.counters["plow_footprint"] = plow_footprint(
+  state.counters["plow_footprint"] = determine_dynamic_plow_footprint(
       relative_gaps.data(),
       relative_gaps.size(),
       nthreads_per_chain

@@ -19,27 +19,27 @@ TEST_CASE("testing plow_footrpint calculations of steam aware plow, simple confi
   using namespace prattsort::internal::simple_configuration;
   SECTION("1 ;1"){
     const std::array<int, 1> gaps = {{1}};
-    CHECK(2 == plow_footprint(gaps.data(),gaps.size() ,1 ));
+    CHECK(2 == determine_dynamic_plow_footprint(gaps.data(),gaps.size() ,1 ));
   }
   SECTION("1,2 ;1"){
     const std::array<int, 2> gaps = {{1,2}};
-    CHECK(4 == plow_footprint(gaps.data(),gaps.size() ,1 ));
+    CHECK(4 == determine_dynamic_plow_footprint(gaps.data(),gaps.size() ,1 ));
   }
   SECTION("1,2,3,6 ;1"){
     const std::array<int, 4> gaps = {{1,2,3,6}};
-    CHECK(13 == plow_footprint(gaps.data(),gaps.size() ,1 ));
+    CHECK(13 == determine_dynamic_plow_footprint(gaps.data(),gaps.size() ,1 ));
   }
   SECTION("1 ;2"){
     const std::array<int, 1> gaps = {{1}};
-    CHECK(3 == plow_footprint(gaps.data(),gaps.size() ,2 ));
+    CHECK(3 == determine_dynamic_plow_footprint(gaps.data(),gaps.size() ,2 ));
   }
   SECTION("1,2 ;4"){
     const std::array<int, 2> gaps = {{1,2}};
-    CHECK(7 == plow_footprint(gaps.data(),gaps.size() ,4 ));
+    CHECK(7 == determine_dynamic_plow_footprint(gaps.data(),gaps.size() ,4 ));
   }
   SECTION("1,2,3,6 ;32"){
     const std::array<int, 4> gaps = {{1,2,3,6}};
-    CHECK(44 == plow_footprint(gaps.data(),gaps.size() ,32 ));
+    CHECK(44 == determine_dynamic_plow_footprint(gaps.data(),gaps.size() ,32 ));
   }
 }
 
