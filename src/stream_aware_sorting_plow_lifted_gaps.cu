@@ -240,111 +240,91 @@ namespace prattsort{
 
 
 
-	/** @brief contains methods to advance the plow in lockstep
-	 *
-	 *I (may) need a class to allow for partial specialization,
-	 * However It is not intended to be instanciated.
-	 */
-	template<int nthreads_per_chain, int nargs>
-	class LockstepPlowAdvancer;
+	template<int nthreads_per_chain, class ... gap_ts>
+	__device__ void rec_lockstep_execute_plow(
+	    thread_tile_T<nthreads_per_chain> thread_tile,
+	    float* const buffer,
+	    const int upper_offset,
+	    const int buffer_size,
+	    int next_gap,
+	    gap_ts... gaps
+	){
+	  const int lower_offset = sub_from_index(upper_offset,next_gap,buffer_size);
+	  lockstep_compare_exchange_kernel(thread_tile,buffer+lower_offset, buffer+upper_offset);
 
-
-
-	/** @brief specialization for 4 gaps.
-	 *
-	 */
-	template<int nthreads_per_chain>
-	class LockstepPlowAdvancer<nthreads_per_chain,4>{
-	private:
-	  LockstepPlowAdvancer()=delete; //can't instanciate.
-
-	  /** @brief  execute the gaps in a plow.
-	   *
-	   * can also be used for a partial plow.
-	   */
-	  __device__ static void lockstep_execute_plow(
-	      thread_tile_T<nthreads_per_chain> thread_tile,
-	      float * const buffer,
-	      const int ilast_offset, // one after the upper offset of the first  gap to be executed
-	      const int buffer_size,
-	      const int gap0,
-	      const int gap1,
-	      const int gap2,
-	      const int gap3
-	  ){
-	    
-	    int upper_offset = sub_from_index(ilast_offset,thread_tile.num_threads(),buffer_size) ;
-	    {
-	      const int lower_offset = sub_from_index(upper_offset,gap3,buffer_size);
-	      lockstep_compare_exchange_kernel(thread_tile,buffer+lower_offset, buffer+upper_offset);
-	      upper_offset = lower_offset;
-	    }
-	    {
-	      const int lower_offset = sub_from_index(upper_offset,gap2,buffer_size);
-	      lockstep_compare_exchange_kernel(thread_tile,buffer+lower_offset, buffer+upper_offset);
-	      upper_offset = lower_offset;
-	    }
-	    {
-	      const int lower_offset = sub_from_index(upper_offset,gap1,buffer_size);
-	      lockstep_compare_exchange_kernel(thread_tile,buffer+lower_offset, buffer+upper_offset);
-	      upper_offset = lower_offset;
-	    }
-	    {
-	      const int lower_offset = sub_from_index(upper_offset,gap0,buffer_size);
-	      lockstep_compare_exchange_kernel(thread_tile,buffer+lower_offset, buffer+upper_offset);
-	      upper_offset = lower_offset;
-	    }
+	  if constexpr(sizeof...(gaps)>0){
+	    rec_lockstep_execute_plow<nthreads_per_chain>(
+		thread_tile,
+		buffer,
+		lower_offset,
+		buffer_size,
+		gaps...
+	    );
 	  }
-	  
+	}
 
-	public:
-	  __device__ static void advance_plow(
-	      const int nsteps,
-	      thread_tile_T<nthreads_per_chain> thread_tile,
-	      float *& list_next_load,
-	      float *& list_next_unload,
-	      const int base_gap,
-	      const int * const gaps, 
-	      const int   ngaps,
-	      float * const buffer,
-	      int& ibuffer_next_load,
-	      int& ibuffer_next_unload,
-	      const int buffer_size
-	  ){
-	    int gap0= gaps[0];
-	    int gap1= gaps[1];
-	    int gap2= gaps[2];
-	    int gap3= gaps[3];
+
+
+	/**
+	 *
+	 */
+	template<int nthreads_per_chain, class ... gap_ts>
+	__device__ void lockstep_execute_plow(
+	    thread_tile_T<nthreads_per_chain> thread_tile,
+	    float * const buffer,
+	    const int ilast_offset,
+	    const int buffer_size,
+	    gap_ts... gaps
+	){
+	  int upper_offset = sub_from_index(ilast_offset,nthreads_per_chain,buffer_size) ;
+	  rec_lockstep_execute_plow<nthreads_per_chain>(thread_tile, buffer, upper_offset, buffer_size, gaps...);
+	  
+	}
+
+
+
+	/** @brief recursively loads gaps from the gaps_buffer 
+	 *
+	 */
+	template<int ngaps, int igap, int nthreads_per_chain, class ...gap_ts>
+	__device__ void recursive_load(
+	    const int nsteps,
+	    thread_tile_T<nthreads_per_chain> thread_tile,
+	    float *& list_next_load,
+	    float *& list_next_unload,
+	    const int base_gap,
+	    const int * const gaps_buffer, 
+	    float * const buffer,
+	    int& ibuffer_next_load,
+	    int& ibuffer_next_unload,
+	    const int buffer_size,
+	    gap_ts... gaps
+	){
+	  if constexpr(igap<ngaps){
+	    int next_gap = gaps_buffer[igap];
+	    recursive_load<ngaps,igap+1, nthreads_per_chain, gap_ts...>(
+		nsteps,
+		thread_tile,
+		list_next_load,
+		list_next_unload,
+		base_gap,
+		gaps_buffer,
+		buffer,
+		ibuffer_next_load,
+		ibuffer_next_unload,
+		buffer_size,
+		next_gap,
+		gaps...
+	    );
+	  } else {
 	    for (int istep=0; istep < nsteps  ; istep++){
 	      lockstep_load_element<nthreads_per_chain>( thread_tile,list_next_load, base_gap, buffer, ibuffer_next_load, buffer_size);
-	      lockstep_execute_plow(thread_tile, buffer, ibuffer_next_load,buffer_size, gap0,gap1,gap2,gap3);
+	      lockstep_execute_plow<nthreads_per_chain>(thread_tile, buffer, ibuffer_next_load,buffer_size, gaps...);
 	      lockstep_store_element<nthreads_per_chain>(thread_tile,list_next_unload, base_gap, buffer, ibuffer_next_unload, buffer_size);
+
 	    }
 	  }
-	};
-
-
-
-	// /** @brief advance the plow a nthreads_per_chain elements syncing 
-	//  *
-	//  */
-	// template<int nthreads_per_chain>
-	// void __device__ lockstep_advance_plow(
-	//     thread_tile_T<nthreads_per_chain> thread_tile,
-	//     float *& list_next_load,
-	//     float *& list_next_unload,
-	//     const int base_gap,
-	//     const int * const gaps, // we assume that gaps are ordered first to base_gap
-	//     const int   ngaps,
-	//     float * const buffer,
-	//     int& ibuffer_next_load,
-	//     int& ibuffer_next_unload,
-	//     const int buffer_size
-	// ){
-	//   lockstep_load_element<nthreads_per_chain>( thread_tile,list_next_load, base_gap, buffer, ibuffer_next_load, buffer_size);
-	//   lockstep_execute_plow<nthreads_per_chain>(thread_tile, buffer, ibuffer_next_load,buffer_size, gaps, ngaps);
-	//   lockstep_store_element<nthreads_per_chain>(thread_tile,list_next_unload, base_gap, buffer, ibuffer_next_unload, buffer_size);
-	// }
+	}
 
 
 
@@ -584,19 +564,17 @@ namespace prattsort{
 	    ibuffer_next_load = add_to_index(thread_tile.shfl(ibuffer_next_load,0),thread_tile.thread_rank(), buffer_size);
 	    ibuffer_next_unload = add_to_index(thread_tile.shfl(ibuffer_next_unload,0),thread_tile.thread_rank(), buffer_size);
 
-	    LockstepPlowAdvancer<nthreads_per_chain, ngaps>::advance_plow(
+	    recursive_load<ngaps,0,nthreads_per_chain>(
 		nsteps,
 		thread_tile,
 		list_next_load,
 		list_next_unload,
 		base_gap,
 		gaps_buffer,
-		ngaps,
 		buffer,
 		ibuffer_next_load,
 		ibuffer_next_unload,
-		buffer_size
-	    );
+		buffer_size);
 
 	    if(thread_tile.thread_rank() == 0){
 	      for(int istep=0; istep<advance_remainder;++istep  ){
@@ -723,20 +701,17 @@ namespace prattsort{
 	    ibuffer_next_load = add_to_index(thread_tile.shfl(ibuffer_next_load,0),thread_tile.thread_rank(), buffer_size);
 	    ibuffer_next_unload = add_to_index(thread_tile.shfl(ibuffer_next_unload,0),thread_tile.thread_rank(),buffer_size);
 
-	    LockstepPlowAdvancer<nthreads_per_chain, ngaps>::advance_plow(
+	    recursive_load<ngaps,0,nthreads_per_chain>(
 		nsteps,
 		thread_tile,
 		list_next_load,
 		list_next_unload,
 		base_gap,
 		gaps_buffer,
-		ngaps,
 		buffer,
 		ibuffer_next_load,
 		ibuffer_next_unload,
-		buffer_size
-	    );
-
+		buffer_size);
 
 	    if(thread_tile.thread_rank() == 0){
 	      for(int istep=0; istep<advance_remainder;++istep  ){
@@ -807,8 +782,30 @@ namespace prattsort{
 		      relative_gaps,
 		      base_gap
 		  );
-		break;
 	      }
+	      break;
+	    case 8:
+	      {
+		constexpr int ngaps=8;
+		sort_convex_convex<nthreads,ngaps>
+		  <<<
+		    grid,
+		      block_size,
+		      shared_memory,
+		      stream
+		      >>>
+		  (
+		      list,
+		      list_size,
+		      tile_series.first_tile_start,
+		      chain_offset,
+		      tile_series.tile_size,
+		      tile_series.tile_skip,
+		      relative_gaps,
+		      base_gap
+		  );
+	      }
+	      break;
 	    default:
 	      throw unhandled_parameter();
 	    }
@@ -856,6 +853,28 @@ namespace prattsort{
 		  );
 	      }
 	      break;
+	    case 8:
+	      {
+		constexpr int ngaps=8;
+		sort_blocked_blocked<nthreads,ngaps>
+		  <<<
+		    grid,
+		      block_size,
+		      shared_memory,
+		      stream
+		      >>>
+		  (
+		      list,
+		      list_size,
+		      tile_series.first_tile_start,
+		      chain_offset,
+		      tile_series.tile_size,
+		      tile_series.tile_skip,
+		      relative_gaps,
+		      base_gap
+		  );
+	      }
+	      break;
 	    default:
 	      throw unhandled_parameter();      
 	    }
@@ -867,9 +886,9 @@ namespace prattsort{
 
 
       int determine_convex_overlap(
-	    const int* const gaps,
-	    const int ngaps,
-	    const int base_gap
+	  const int* const gaps,
+	  const int ngaps,
+	  const int base_gap
       ){
 	return calculate_convex_overlap(gaps, ngaps, base_gap);
       }
