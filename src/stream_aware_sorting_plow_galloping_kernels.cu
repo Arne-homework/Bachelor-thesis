@@ -6,7 +6,7 @@
 
 namespace prattsort{
   namespace internal{
- 
+
     namespace galloping_kernels{
       namespace {
 	namespace cg = cooperative_groups;
@@ -15,10 +15,10 @@ namespace prattsort{
 
 	template <int thread_block_tile_size>
 	using thread_tile_T = cg::template thread_block_tile<thread_block_tile_size , cg::thread_block> ;
-	
 
 
-	/** @brief load a single element from the list into the buffer 
+
+	/** @brief load a single element from the list into the buffer
 	 *
 	 * loads an element and updates list_next_load and ibuffer_next_load
 	 */
@@ -36,7 +36,7 @@ namespace prattsort{
 
 
 
-	/** @brief load a single element from the list intothe buffer 
+	/** @brief load a single element from the list intothe buffer
 	 *
 	 * loads an element and updates list_next_load and ibuffer_next_load
 	 */
@@ -59,7 +59,7 @@ namespace prattsort{
 
 	/** @brief store a single element to the list into the buffer.
 	 *
-	 * stores an element and updates 
+	 * stores an element and updates
 	 */
 	void __device__ store_element(
 	    float *& list_next_unload,
@@ -77,7 +77,7 @@ namespace prattsort{
 
 	/** @brief store a single element to the list into the buffer.
 	 *
-	 * stores an element and updates 
+	 * stores an element and updates
 	 */
 	template<int nthreads_per_chain>
 	void __device__ lockstep_store_element(
@@ -96,25 +96,7 @@ namespace prattsort{
 
 
 
-	/** @brief uses a galloping kernel
-	 *
-	 *
-	 * on input expects value to contain the value that should be in *right (but possibly not yet )
-	 */
-	void __device__ galloping_kernel_to_left(
-	    float& value,
-	    float* const left,
-	    float* const right
-	){
-	  float leftr = *left;
-	  if (leftr > value){
-	    *right = leftr;
-	  } else{
-	    *right = value;
-	    value=leftr;
-	  }
-	}
-	
+
 
 
 	/** @brief  execute the gaps in a plow.
@@ -128,7 +110,7 @@ namespace prattsort{
 	    const int * const gaps,
 	    const int ngaps
 	){
-	      
+
 	  int upper_offset = sub_from_index(ilast_offset,1,buffer_size) ;
 	  for(int igap=ngaps-1; igap >=0; --igap){
 	    const int lower_offset = sub_from_index(upper_offset,gaps[igap],buffer_size);
@@ -143,16 +125,16 @@ namespace prattsort{
 	 *
 	 */
 	template<int nthreads_per_chain>
-	void __device__ lockstep_execute_plow(
+	 __device__  void lockstep_execute_plow(
 	    thread_tile_T<nthreads_per_chain> thread_tile,
 	    float * const buffer,
 	    const int ilast_offset, // one after the upper offset of the first  gap to be executed
 	    const int buffer_size,
 	    const int * const gaps,
 	    const int nsmall_gaps, //the first nsmall_gaps contain gaps < nthreads_per_chain
-	    const int nlarge_gaps // the last nlarge_gaps are all >= nthreads_per_chain 
+	    const int nlarge_gaps // the last nlarge_gaps are all >= nthreads_per_chain
 	){
-	      
+
 	  int right_offset = sub_from_index(ilast_offset,thread_tile.num_threads(),buffer_size) ;
 	  int igap = nsmall_gaps+nlarge_gaps-1;
 	  //the large_gaps can be done via galloping_kernel.
@@ -162,10 +144,10 @@ namespace prattsort{
 	    galloping_kernel_to_left(value,buffer+left_offset, buffer+right_offset);
 	    right_offset=left_offset;
 	  }
-	  
+
 	  *(buffer+right_offset)=value;
 	  thread_tile.sync();
-	  
+
 	  for(; igap >=0; --igap){
 	    const int left_offset = sub_from_index(right_offset,gaps[igap],buffer_size);
 	    lockstep_compare_exchange_kernel(thread_tile,buffer+left_offset, buffer+right_offset);
@@ -192,14 +174,14 @@ namespace prattsort{
 
 	/** @brief calculates the size of the plow in the shared buffer.
 	 *
-	 * 
+	 *
 	 */
 	template<int nthreads_per_chain=1>
 	__device__ __host__ int calculate_plow_footprint(
 	    const int* const  gaps,
 	    const int ngaps
 	){
-	  //for this configuration the plow footprint is simply the sum of gaps plus the number of threads per chain.  
+	  //for this configuration the plow footprint is simply the sum of gaps plus the number of threads per chain.
 	  int footprint = nthreads_per_chain;
 	  for (int igap=0; igap < ngaps; ++igap){
 	    footprint += gaps[igap];
@@ -207,7 +189,7 @@ namespace prattsort{
 	  return footprint;
 	}
 
-   
+
 
 	/** @brief advance the plow a single element
 	 *
@@ -230,7 +212,7 @@ namespace prattsort{
 
 
 
-	/** @brief advance the plow a nthreads_per_chain elements syncing 
+	/** @brief advance the plow a nthreads_per_chain elements syncing
 	 *
 	 */
 	template<int nthreads_per_chain>
@@ -286,17 +268,17 @@ namespace prattsort{
 		  buffer,
 		  ibuffer_next_load,
 		  buffer_size,
-		  gaps+imin_gap+1,   
+		  gaps+imin_gap+1,
 		  ngaps-(imin_gap+1)
 	      );
-		  
+
 	    }
 	  }
 	}
 
 
 
-	/** @brief handles the winddown of a right blocked tile 
+	/** @brief handles the winddown of a right blocked tile
 	 *
 	 */
 	void __device__ end_blocked(
@@ -322,7 +304,7 @@ namespace prattsort{
 		  buffer_size,
 		  gaps,
 		  imax_gap
-	      );	   
+	      );
 	      store_element(
 		  list_next_unload,
 		  base_gap,
@@ -339,13 +321,13 @@ namespace prattsort{
 	/**@brief wind up a tile that has a convex left border
 	 *
 	 * a convex left border is set up such that the first
-	 *   element of the macro tile is completely localized according to the smallest gap of the tile. 
+	 *   element of the macro tile is completely localized according to the smallest gap of the tile.
 	 */
 	void __device__ start_convex(
 	    float *& list_next_load,
 	    float *& list_next_unload,
 	    const int base_gap,
-	    const int * const gaps, 
+	    const int * const gaps,
 	    const int   ngaps,
 	    float * const buffer,
 	    int& ibuffer_next_load,
@@ -356,14 +338,14 @@ namespace prattsort{
 	    for(int imin_gap=ngaps-1; imin_gap >= 0; --imin_gap){
 	      for(int i=0; i<gaps[imin_gap]; i++){
 		load_element(list_next_load, base_gap, buffer, ibuffer_next_load, buffer_size);
-		execute_plow( buffer, ibuffer_next_load, buffer_size, gaps+(imin_gap+1), ngaps-(imin_gap+1));	   
+		execute_plow( buffer, ibuffer_next_load, buffer_size, gaps+(imin_gap+1), ngaps-(imin_gap+1));
 	      }
 	      for(int i=0; i<gaps[imin_gap]; i++){
 		load_element(list_next_load, base_gap, buffer, ibuffer_next_load, buffer_size)      ;
 		execute_plow( buffer, ibuffer_next_load, buffer_size, gaps+imin_gap, ngaps-imin_gap);
 
 		store_element(list_next_unload, base_gap, buffer, ibuffer_next_unload, buffer_size) ;
-	   
+
 	      }
 	    }
 	  }
@@ -400,30 +382,30 @@ namespace prattsort{
 
 
 
-	/** @brief execute a plow for some macro tiles with both ends being blocked. 
+	/** @brief execute a plow for some macro tiles with both ends being blocked.
 	 *
 	 * each row of blocks handles another macro tile.
 	 *   each colum handles another chain.
 	 */
 	template<int nthreads_per_chain=1>
 	void __global__ sort_blocked_blocked(
-	    float* const list,          /// pointer to the list 
+	    float* const list,          /// pointer to the list
 	    const int list_size,        /// length of the list
 	    const int first_tile_start, /// where the first tile starts
 	    const int chain_offset,     /// do not handle chain_offset chains.
 	    const int tile_size,        /// size of a tile
-	    const int tile_skip,        /// distance between the start of a one tile to the next 
+	    const int tile_skip,        /// distance between the start of a one tile to the next
 	    const int *const gaps,            /// pointer to the list of gaps
 	    const int ngaps,            /// number of gaps
 	    const int base_gap          /// base gap.
 	){
 	  // otherwise we might get problems with alignment in shared memory
 	  static_assert(sizeof(int)==sizeof(float));
-	  
+
 	  using thread_tile_t = thread_tile_T<nthreads_per_chain>;
 	  // memory reserved for all buffers for all chains.
 	  // must be blockDim.x*buffer_size
-	  extern __shared__ char memory[] ; 
+	  extern __shared__ char memory[] ;
 
 
 	  int * gaps_buffer = reinterpret_cast<int*>(memory);
@@ -439,18 +421,18 @@ namespace prattsort{
 	  }
 	  const int nsmall_gaps = ngaps - nlarge_gaps ;
 
-	  
+
 	  cg::thread_block block_group = cg::this_thread_block();
 	  thread_tile_t thread_tile = cg::tiled_partition<nthreads_per_chain, cg::thread_block>(block_group);
-  
-	      
+
+
 	  const int plow_footprint = calculate_plow_footprint<nthreads_per_chain>(gaps_buffer, ngaps);
 	  const int buffer_size = calculate_buffer_size_per_chain<nthreads_per_chain>(plow_footprint);
 	  assert(buffer_size % nthreads_per_chain == 0);
 	  // buffer of the current thread. The thread has a buffer of size
 	  // buffer_size reserved.
 	  float * const buffer =buffers+ buffer_size *thread_tile.meta_group_rank();
-	      
+
 	  // start of the current macro tile
 	  const int current_tile_start = first_tile_start+tile_skip*blockIdx.y;
 	  // index of the chain this thread handles
@@ -458,7 +440,7 @@ namespace prattsort{
 	  const int ichain = chain_offset + blockIdx.x*thread_tile.meta_group_size() + thread_tile.meta_group_rank();
 
 	  const int chain_start = current_tile_start + ichain;
-	      
+
 	  // end of the macro_tile.
 	  // either start + tile size or list_size (as index) whatever is smaller.
 	  const int macro_tile_end = (current_tile_start+tile_size) < list_size
@@ -468,13 +450,13 @@ namespace prattsort{
 	  // number of element in the current chain in the current macro tile
 	  const int nelements_to_load = ((macro_tile_end - chain_start+base_gap-1)/base_gap);
 
-	      
+
 	  if (ichain <base_gap){
 	    // we use a rotating buffer therefore we need to map the indices into [0,buffer_size)
 	    // and can't directly use pointer.
 	    int ibuffer_next_load = 0    ; // position in the buffer to which we load the next element.
 	    int ibuffer_next_unload = 0  ; // position in the buffer from which we unload the next element. (of cours only after a preceding load).
-		
+
 	    float* list_next_load = list + current_tile_start+ichain; // position in memory to load the next float from.
 	    float* list_next_unload = list_next_load; // position in memory to store the next unload to.
 
@@ -500,7 +482,7 @@ namespace prattsort{
 	    list_next_unload = thread_tile.shfl(list_next_unload,0)+ thread_tile.thread_rank()*base_gap;
 	    ibuffer_next_load = add_to_index(thread_tile.shfl(ibuffer_next_load,0),thread_tile.thread_rank(),buffer_size);
 	    ibuffer_next_unload = add_to_index(thread_tile.shfl(ibuffer_next_unload,0),thread_tile.thread_rank(),buffer_size);
-	    
+
 	    for (int istep=0; istep < nsteps  ; istep++){
 	      lockstep_advance_plow<nthreads_per_chain>(
 		  thread_tile,
@@ -549,7 +531,7 @@ namespace prattsort{
 
 
 
-	/** @brief execute a plow for some macro tiles.  
+	/** @brief execute a plow for some macro tiles.
 	 *
 	 * each row of blocks handles another macro tile.
 	 *   each thread handles another chain.
@@ -557,30 +539,30 @@ namespace prattsort{
 	 */
 	template<int nthreads_per_chain=1>
 	void __global__ sort_convex_convex(
-	    float * const list,          /// pointer to the list 
+	    float * const list,          /// pointer to the list
 	    const int list_size,        /// length of the list
-	    const int first_tile_start, /// where the first tile starts 
+	    const int first_tile_start, /// where the first tile starts
 	    const int chain_offset,     /// do not handle chain_offset chains.
 	    const int tile_size,        /// size of a tile
-	    const int tile_skip,        /// distance between the start of a one tile to the next 
+	    const int tile_skip,        /// distance between the start of a one tile to the next
 	    const int * const gaps,            /// pointer to the list of gaps
 	    const int ngaps,            /// number of gaps
 	    const int base_gap          /// base gap.
 	){
 
-	  // this assumption allows us 
+	  // this assumption allows us
 	  static_assert(sizeof(float)==sizeof(int));
 
 	  using thread_tile_t = thread_tile_T<nthreads_per_chain>;
 	  // memory reserved for all buffers for all chains.
 	  // must be blockDim.x*buffer_size
-	  extern __shared__ char memory[] ; 
+	  extern __shared__ char memory[] ;
 
 
 	  int * gaps_buffer = reinterpret_cast<int*>(memory);
 	  float * buffers = reinterpret_cast<float*>(memory+ngaps*sizeof(int));
 	  copy_gaps(gaps, ngaps, gaps_buffer);
-	  
+
 	  int nlarge_gaps =0;
 	  for(int igaps=ngaps-1 ; igaps >= 0 ; --igaps ){
 	    if(gaps[igaps] < nthreads_per_chain){
@@ -593,15 +575,15 @@ namespace prattsort{
 
 	  cg::thread_block block_group = cg::this_thread_block();
 	  thread_tile_t thread_tile = cg::tiled_partition<nthreads_per_chain, cg::thread_block>(block_group);
-  
-	      
+
+
 	  const int plow_footprint = calculate_plow_footprint<nthreads_per_chain>(gaps_buffer, ngaps);
 	  const int buffer_size = calculate_buffer_size_per_chain<nthreads_per_chain>(plow_footprint);
 	  assert(buffer_size % nthreads_per_chain == 0);
 	  // buffer of the current thread. The thread has a buffer of size
 	  // buffer_size reserved.
 	  float * const buffer =buffers+ buffer_size *thread_tile.meta_group_rank();
-	      
+
 	  // start of the current macro tile
 	  const int current_tile_start = first_tile_start+tile_skip*blockIdx.y;
 	  // index of the chain this thread handles
@@ -609,7 +591,7 @@ namespace prattsort{
 	  const int ichain = chain_offset + blockIdx.x*thread_tile.meta_group_size() + thread_tile.meta_group_rank();
 
 	  const int chain_start = current_tile_start + ichain;
-	      
+
 	  // end of the macro_tile.
 	  // either start + tile size or list_size (as index) whatever is smaller.
 	  const int macro_tile_end = (current_tile_start+tile_size) < list_size
@@ -621,15 +603,15 @@ namespace prattsort{
 
 
 
-	      
+
 	  if (ichain <base_gap){
 	    // we use a rotating buffer therefore we need to map the indices into [0,buffer_size)
 	    // and can't directly use pointer.
-	    int ibuffer_next_load = 0    ; 
-	    int ibuffer_next_unload = 0  ; 
-		
-	    float* list_next_load = list + current_tile_start+ichain - (plow_footprint-nthreads_per_chain)*base_gap; 
-	    float* list_next_unload = list_next_load; 
+	    int ibuffer_next_load = 0    ;
+	    int ibuffer_next_unload = 0  ;
+
+	    float* list_next_load = list + current_tile_start+ichain - (plow_footprint-nthreads_per_chain)*base_gap;
+	    float* list_next_unload = list_next_load;
 
 	    // number of steps in the advance phase
 	    const int nsteps = nelements_to_load/nthreads_per_chain;
@@ -652,7 +634,7 @@ namespace prattsort{
 	    list_next_unload = thread_tile.shfl(list_next_unload,0)+ thread_tile.thread_rank()*base_gap;
 	    ibuffer_next_load = add_to_index(thread_tile.shfl(ibuffer_next_load,0),thread_tile.thread_rank(),buffer_size);
 	    ibuffer_next_unload = add_to_index(thread_tile.shfl(ibuffer_next_unload,0),thread_tile.thread_rank(), buffer_size);
-	    
+
 	    for (int istep=0; istep < nsteps  ; istep++){
 	      lockstep_advance_plow<nthreads_per_chain>(
 		  thread_tile,
@@ -701,7 +683,7 @@ namespace prattsort{
 
 	}
 
-	
+
       } // namespace
 
 
@@ -766,7 +748,7 @@ namespace prattsort{
 	}
       }
 
-      
+
 
       int calculate_total_buffer_size_bytes(
 	  const int * const gaps,
@@ -1020,11 +1002,11 @@ namespace prattsort{
 	  break;
 	default:
 	  throw std::exception();
-	}	
+	}
       }
-    
 
-    
+
+
       void sort_plow_convex_convex(
 	  cudaStream_t stream,
 	  float* const list,
@@ -1221,9 +1203,9 @@ namespace prattsort{
 	  break;
 	default:
 	  throw std::exception();
-	}	      
+	}
       }
     }// namespace galloping_kernel
-    
+
   } // namespace internal
 } // namespace prattsort

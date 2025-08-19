@@ -2,17 +2,17 @@
 #define PRATTSORT_PRIVATE_DEVICE_FUNCTIONS_CUH
 
 namespace prattsort{
-  
+
   namespace internal{
       /* We use, what I call a rotating buffer.
-       *  We pretend to have infinte elements but only buffer_size consecutive elements can be used at any time. 
+       *  We pretend to have infinte elements but only buffer_size consecutive elements can be used at any time.
        * this could be mapped to a finite buffer by i_actual = i% buffer_size
        *
-       * however as we find each new index from another index and an offset (smaller than buffer_size) we can replace the modulo operation with a ternary.  
+       * however as we find each new index from another index and an offset (smaller than buffer_size) we can replace the modulo operation with a ternary.
        */
 
 
-      
+
       /** @brief subtracts some amount from an index into the rotatingbuffer
        *
        * the subtrahend must be smaller than buffer_size
@@ -40,7 +40,7 @@ namespace prattsort{
 	  const int buffer_size
       ){
 	const int i = index+add;
-	return i>=buffer_size? i-buffer_size: i; 
+	return i>=buffer_size? i-buffer_size: i;
       }
 
 
@@ -52,17 +52,37 @@ namespace prattsort{
       inline
       __device__ __host__ float calculate_buffer_size_per_chain(const int plow_footprint){
 	// for the simple case the buffer size is the plow_footprint
-	// "rounded" to the next larger multiple of 32 +1 to avoid bank conflicts 
+	// "rounded" to the next larger multiple of 32 +1 to avoid bank conflicts
 	return ((plow_footprint -nthreads_per_chain+32-1)/32)*32+nthreads_per_chain;
       }
 
-    
+    /** @brief uses a galloping kernel
+     *
+     *
+     * on input expects value to contain the value that should be in *right (but possibly not yet )
+     */
+    inline __device__    void galloping_kernel_to_left(
+	float& value,
+	float* const left,
+	float* const right
+    ){
+      float leftr = *left;
+      if (leftr > value){
+	*right = leftr;
+      } else{
+	*right = value;
+	value=leftr;
+      }
+    }
+
+
+
     /** @brief  implements the compare and exchange operation
      *
      * improved version
      */
     inline
-    void  __device__ compare_exchange_kernel(float* left, float* right){
+     __device__ void  compare_exchange_kernel(float* left, float* right){
       // first load both elements into registers, this avoids unneccessary (usually shared) memory accesses
       float leftr = *left;
       float rightr = *right;
@@ -73,7 +93,7 @@ namespace prattsort{
     }
 
 
-    /** @brief a compare and exchange kernel that works in lockstep over thread tile. 
+    /** @brief a compare and exchange kernel that works in lockstep over thread tile.
      *
      */
     template<class thread_tile_t>

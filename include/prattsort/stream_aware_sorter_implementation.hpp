@@ -6,23 +6,23 @@
 
 namespace prattsort{
 
-  /** @brief the namespace containing building blocks of a prattsort sorting algorithm 
+  /** @brief the namespace containing building blocks of a prattsort sorting algorithm
    *
    * Its not supposed to be accessed by users,
    *     but needs to be accessed by tests and benchmarks.
    */
   namespace internal{
-    /** @brief defines a series of macro tiles. 
+    /** @brief defines a series of macro tiles.
      *
-     *  The tiles are equally spaced.     
+     *  The tiles are equally spaced.
      */
     struct MacroTileSeries{
       int first_tile_start;
       int tile_size;
       int tile_skip;
     };
-      
-      
+
+
     template<class value_t_ >
     device_uptr_t<value_t_>  sync_copy_to_device(
 	const std::vector<value_t_>& list
@@ -33,14 +33,14 @@ namespace prattsort{
 		       list.data(),
 		       list.size()*sizeof(value_t_),
 		       cudaMemcpyHostToDevice);
-	
+
       if(err!=cudaSuccess){
 	throw bad_cuda_copy();
       }
       return std::move(device_list_uptr);
     }
 
-      
+
 
     template<class value_t_ >
     void sync_copy_from_device (
@@ -55,7 +55,7 @@ namespace prattsort{
 	throw bad_cuda_copy();
       }
     }
-    
+
 
 
     void sort_extracted_chain_simple_config(
@@ -132,7 +132,7 @@ namespace prattsort{
       );
 
 
-      
+
       void sort_plow_blocked_blocked(
 	  cudaStream_t stream,
 	  float* list_start,
@@ -173,7 +173,7 @@ namespace prattsort{
 	  const int ngaps,
 	  const int base_gap
       );
-      
+
       int  calculate_total_buffer_size_bytes(
 	  const int * relative_gaps,
 	  int nrelative_gaps,
@@ -188,7 +188,7 @@ namespace prattsort{
       );
 
 
-      
+
       void sort_plow_blocked_blocked(
 	  cudaStream_t stream,
 	  float* list_start,
@@ -241,7 +241,7 @@ namespace prattsort{
       );
 
 
-      
+
       void sort_plow_blocked_blocked(
 	  cudaStream_t stream,
 	  float* list_start,
@@ -283,7 +283,7 @@ namespace prattsort{
 	  const int ngaps,
 	  const int base_gap
       );
-      
+
       int  calculate_total_buffer_size_bytes(
 	  const int * relative_gaps,
 	  int nrelative_gaps,
@@ -300,7 +300,7 @@ namespace prattsort{
       );
 
 
-      
+
       void sort_plow_blocked_blocked(
 	  cudaStream_t stream,
 	  float* list_start,
@@ -336,7 +336,7 @@ namespace prattsort{
       );
 
     } //namespace simple_configuration
-    
+
     namespace lifted_gaps{
 
       int determine_convex_overlap(
@@ -344,7 +344,7 @@ namespace prattsort{
 	  const int ngaps,
 	  const int base_gap
       );
-      
+
       int  calculate_total_buffer_size_bytes(
 	  const int * relative_gaps,
 	  int nrelative_gaps,
@@ -359,7 +359,7 @@ namespace prattsort{
       );
 
 
-      
+
       void sort_plow_blocked_blocked(
 	  cudaStream_t stream,
 	  float* list_start,
@@ -393,7 +393,65 @@ namespace prattsort{
       );
 
     } //namespace lifted_gaps
+
+    namespace lifted_galloping_kernels{
+
+      int determine_convex_overlap(
+	  const int* const host_gaps,
+	  const int ngaps,
+	  const int base_gap
+      );
+
+      int  calculate_total_buffer_size_bytes(
+	  const int * relative_gaps,
+	  int nrelative_gaps,
+	  int nthreads_per_chain,
+	  int nchains_per_block
+      );
+
+      int determine_dynamic_plow_footprint(
+	  const int* relative_gaps,
+	  int nrelative_gaps,
+	  int nthreads_per_chain
+      );
+
+
+
+      void sort_plow_blocked_blocked(
+	  cudaStream_t stream,
+	  float* list_start,
+	  int list_size,
+	  int base_gap,
+	  int* relative_gaps,
+	  const int* relative_gaps_host,
+	  int nrelative_gaps,
+	  MacroTileSeries tile_series,
+	  int chain_offset,
+	  int nchains_per_block,
+	  int nthreads_per_chain,
+	  dim3 grid
+      );
+
+
+
+      void sort_plow_convex_convex(
+	  cudaStream_t stream,
+	  float* list_start,
+	  int list_size,
+	  int base_gap,
+	  int* relative_gaps,
+	  const int* relative_gaps_host,
+	  int nrelative_gaps,
+	  MacroTileSeries tile_series,
+	  int chain_offset,
+	  int nchains_per_block,
+	  int nthreads_per_chain,
+	  dim3 grid
+      );
+
+    } //namespace lifted_galloping_kernels
+
   } // namespace internal
 } // namespace prattsort
 
-#endif 
+#endif
