@@ -478,7 +478,6 @@ namespace prattsort{
 	){
 	  // otherwise we might get problems with alignment in shared memory
 	  static_assert(sizeof(int)==sizeof(float));
-
 	  constexpr int ngaps = sizeof...(gaps);
 	  using thread_tile_t = thread_tile_T<nthreads_per_chain>;
 	  // memory reserved for all buffers for all chains.
