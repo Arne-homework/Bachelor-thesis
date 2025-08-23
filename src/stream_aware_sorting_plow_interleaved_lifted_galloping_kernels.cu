@@ -361,22 +361,64 @@ namespace prattsort{
 	  int upper_offset = sub_from_index(ibuffer_next_load,thread_tile.num_threads(),buffer_size);
 
 	  GallopingCompareExchangerToLeft gcer(buffer[upper_offset]);
+	  CompareExchanger cer2{};
+	  CompareExchanger cer1{};
+	  CompareExchanger cer0{};
 
 	  const int gcer_index0 =sub_from_index(upper_offset,gap7,buffer_size);
 	  const int gcer_index1=sub_from_index(upper_offset,gap7+gap6,buffer_size);
 	  const int gcer_index2=sub_from_index(upper_offset,gap7+gap6+gap5,buffer_size);
 	  const int gcer_index3=sub_from_index(upper_offset,gap7+gap6+gap5+gap4,buffer_size);
 	  const int gcer_index4=sub_from_index(upper_offset,gap7+gap6+gap5+gap4+gap3,buffer_size);
+
+	  const int gap2_upper_index = sub_from_index(upper_offset,gap7+gap6+gap5+gap4+gap3+nthreads_per_chain, buffer_size);
+	  const int gap2_lower_index = sub_from_index(upper_offset,gap7+gap6+gap5+gap4+gap3+gap2+nthreads_per_chain, buffer_size);
+	  const int gap1_upper_index = gap2_lower_index;
+	  const int gap1_lower_index = sub_from_index(upper_offset,gap7+gap6+gap5+gap4+gap3+gap2+gap1+nthreads_per_chain, buffer_size);
+	  const int gap0_upper_index = gap1_lower_index;
+	  const int gap0_lower_index = sub_from_index(upper_offset,gap7+gap6+gap5+gap4+gap3+gap2+gap1+gap0+nthreads_per_chain, buffer_size);
+
+
+	  thread_tile.sync();
+	  cer2.low_load(buffer+gap2_lower_index);
+	  cer2.high_load(buffer+gap2_upper_index);
+	  cer2.compare();
+
 	  gcer.load(buffer+ gcer_index0);
 	  gcer.compare();
+	  thread_tile.sync();
+	  cer2.low_store();
+	  thread_tile.sync();
+	  cer2.high_store();
+	  thread_tile.sync();
 	  gcer.store(buffer+upper_offset);
+
+	  thread_tile.sync();
+	  cer1.low_load(buffer+gap1_lower_index);
+	  cer1.high_load(buffer+gap1_upper_index);
+	  cer1.compare();
 
 	  gcer.load(buffer+ gcer_index1);
 	  gcer.compare();
+	  thread_tile.sync();
+	  cer1.low_store();
+	  thread_tile.sync();
+	  cer1.high_store();
+	  thread_tile.sync();
 	  gcer.store(buffer+gcer_index0);
+
+	  thread_tile.sync();
+	  cer0.low_load(buffer+gap0_lower_index);
+	  cer0.high_load(buffer+gap0_upper_index);
+	  cer0.compare();
 
 	  gcer.load(buffer+ gcer_index2);
 	  gcer.compare();
+	  thread_tile.sync();
+	  cer0.low_store();
+	  thread_tile.sync();
+	  cer0.high_store();
+	  thread_tile.sync();
 	  gcer.store(buffer+gcer_index1);
 
 	  gcer.load(buffer+ gcer_index3);
@@ -389,46 +431,9 @@ namespace prattsort{
 
 	  buffer[gcer_index4]=gcer.get_value();
 
-	  const int gap2_upper_index = sub_from_index(upper_offset,gap7+gap6+gap5+gap4+gap3+nthreads_per_chain, buffer_size);
-	  const int gap2_lower_index = sub_from_index(upper_offset,gap7+gap6+gap5+gap4+gap3+gap2+nthreads_per_chain, buffer_size);
-	  const int gap1_upper_index = gap2_lower_index;
-	  const int gap1_lower_index = sub_from_index(upper_offset,gap7+gap6+gap5+gap4+gap3+gap2+gap1+nthreads_per_chain, buffer_size);
-	  const int gap0_upper_index = gap1_lower_index;
-	  const int gap0_lower_index = sub_from_index(upper_offset,gap7+gap6+gap5+gap4+gap3+gap2+gap1+gap0+nthreads_per_chain, buffer_size);
 
 
-	  CompareExchanger cer2{};
-	  thread_tile.sync();
-	  cer2.low_load(buffer+gap2_lower_index);
-	  cer2.high_load(buffer+gap2_upper_index);
-	  cer2.compare();
-	  thread_tile.sync();
-	  cer2.low_store();
-	  thread_tile.sync();
-	  cer2.high_store();
-	  thread_tile.sync();
 
-	  CompareExchanger cer1{};
-	  thread_tile.sync();
-	  cer1.low_load(buffer+gap1_lower_index);
-	  cer1.high_load(buffer+gap1_upper_index);
-	  cer1.compare();
-	  thread_tile.sync();
-	  cer1.low_store();
-	  thread_tile.sync();
-	  cer1.high_store();
-	  thread_tile.sync();
-
-	  CompareExchanger cer0{};
-	  thread_tile.sync();
-	  cer0.low_load(buffer+gap0_lower_index);
-	  cer0.high_load(buffer+gap0_upper_index);
-	  cer0.compare();
-	  thread_tile.sync();
-	  cer0.low_store();
-	  thread_tile.sync();
-	  cer0.high_store();
-	  thread_tile.sync();
 
 	  //execute_gaps_lockstep<nthreads_per_chain, gaps...>(thread_tile, upper_offset, buffer, buffer_size);
 	}
@@ -541,7 +546,6 @@ namespace prattsort{
 
 	  int upper_offset = sub_from_index(ibuffer_next_load,thread_tile.num_threads(),buffer_size);
 
-	  GallopingCompareExchangerToLeft gcer(buffer[upper_offset]);
 
 	  const int gcer_index0 =sub_from_index(upper_offset,gap7,buffer_size);
 	  const int gcer_index1=sub_from_index(upper_offset,gap7+gap6,buffer_size);
@@ -556,20 +560,69 @@ namespace prattsort{
 	  const int gap1_lower_index = sub_from_index(upper_offset,gap7+gap6+gap5+gap4+gap3+gap2+gap1+nthreads_per_chain, buffer_size);
 	  const int gap0_upper_index = gap1_lower_index;
 	  const int gap0_lower_index = sub_from_index(upper_offset,gap7+gap6+gap5+gap4+gap3+gap2+gap1+gap0+nthreads_per_chain, buffer_size);
+
+
+	  GallopingCompareExchangerToLeft gcer(buffer[upper_offset]);
+	  CompareExchanger cer3{};
+	  CompareExchanger cer2{};
+	  CompareExchanger cer1{};
+	  CompareExchanger cer0{};
+
+	  thread_tile.sync();
+	  cer3.low_load(buffer+gap3_lower_index);
+	  cer3.high_load(buffer+gap3_upper_index);
+	  cer3.compare();
+
 	  gcer.load(buffer+ gcer_index0);
 	  gcer.compare();
+	  thread_tile.sync();
+	  cer1.low_store();
+	  thread_tile.sync();
+	  cer1.high_store();
+	  thread_tile.sync();
+	  thread_tile.sync();
+	  cer3.low_store();
+	  thread_tile.sync();
+	  cer3.high_store();
 	  gcer.store(buffer+upper_offset);
+
+	  thread_tile.sync();
+	  cer2.low_load(buffer+gap2_lower_index);
+	  cer2.high_load(buffer+gap2_upper_index);
+	  cer2.compare();
 
 	  gcer.load(buffer+ gcer_index1);
 	  gcer.compare();
+	  thread_tile.sync();
+	  cer2.low_store();
+	  thread_tile.sync();
+	  cer2.high_store();
 	  gcer.store(buffer+gcer_index0);
+
+	  thread_tile.sync();
+	  cer1.low_load(buffer+gap1_lower_index);
+	  cer1.high_load(buffer+gap1_upper_index);
+	  cer1.compare();
 
 	  gcer.load(buffer+ gcer_index2);
 	  gcer.compare();
+	  thread_tile.sync();
+	  cer1.low_store();
+	  thread_tile.sync();
+	  cer1.high_store();
 	  gcer.store(buffer+gcer_index1);
+
+	  thread_tile.sync();
+	  cer0.low_load(buffer+gap0_lower_index);
+	  cer0.high_load(buffer+gap0_upper_index);
+	  cer0.compare();
 
 	  gcer.load(buffer+ gcer_index3);
 	  gcer.compare();
+	  thread_tile.sync();
+	  cer0.low_store();
+	  thread_tile.sync();
+	  cer0.high_store();
 	  gcer.store(buffer+gcer_index2);
 
 
@@ -577,49 +630,9 @@ namespace prattsort{
 
 
 
-	  CompareExchanger cer3{};
-	  thread_tile.sync();
-	  cer3.low_load(buffer+gap3_lower_index);
-	  cer3.high_load(buffer+gap3_upper_index);
-	  cer3.compare();
-	  thread_tile.sync();
-	  cer3.low_store();
-	  thread_tile.sync();
-	  cer3.high_store();
-	  thread_tile.sync();
 
-	  CompareExchanger cer2{};
-	  thread_tile.sync();
-	  cer2.low_load(buffer+gap2_lower_index);
-	  cer2.high_load(buffer+gap2_upper_index);
-	  cer2.compare();
-	  thread_tile.sync();
-	  cer2.low_store();
-	  thread_tile.sync();
-	  cer2.high_store();
-	  thread_tile.sync();
 
-	  CompareExchanger cer1{};
-	  thread_tile.sync();
-	  cer1.low_load(buffer+gap1_lower_index);
-	  cer1.high_load(buffer+gap1_upper_index);
-	  cer1.compare();
-	  thread_tile.sync();
-	  cer1.low_store();
-	  thread_tile.sync();
-	  cer1.high_store();
-	  thread_tile.sync();
 
-	  CompareExchanger cer0{};
-	  thread_tile.sync();
-	  cer0.low_load(buffer+gap0_lower_index);
-	  cer0.high_load(buffer+gap0_upper_index);
-	  cer0.compare();
-	  thread_tile.sync();
-	  cer0.low_store();
-	  thread_tile.sync();
-	  cer0.high_store();
-	  thread_tile.sync();
 
 	  //execute_gaps_lockstep<nthreads_per_chain, gaps...>(thread_tile, upper_offset, buffer, buffer_size);
 	}
