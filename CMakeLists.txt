@@ -27,6 +27,7 @@ add_library(prattsort STATIC
 		     src/stream_aware_sorting_plow_broken_plow.cu
 		     src/stream_aware_sorting_plow_lifted_gaps.cu
 		     src/stream_aware_sorting_plow_lifted_galloping_kernels.cu
+		     src/stream_aware_sorting_plow_interleaved_lifted_galloping_kernels.cu
 		     )
 
 if (CMAKE_BUILD_TYPE STREQUAL "Release")
@@ -52,6 +53,7 @@ add_executable(tests tests/basic_sort_test.cpp
 		     tests/stream_aware_sorting_plow_broken_plow.cpp
 		     tests/stream_aware_sorting_plow_lifted_gaps.cpp
 		     tests/stream_aware_sorting_plow_lifted_galloping_kernels.cpp
+		     tests/stream_aware_sorting_plow_interleaved_lifted_galloping_kernels.cpp
 		     test_utility/fill_sort.cpp
                      )
 
