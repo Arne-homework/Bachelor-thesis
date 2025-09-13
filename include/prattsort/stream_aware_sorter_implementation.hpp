@@ -181,6 +181,8 @@ namespace prattsort{
 	  int nchains_per_block
       );
 
+
+
       int determine_dynamic_plow_footprint(
 	  const int* relative_gaps,
 	  int nrelative_gaps,
@@ -291,6 +293,8 @@ namespace prattsort{
 	  int nthreads_per_chain,
 	  int nchains_per_block
       );
+
+
 
       int determine_dynamic_plow_footprint(
 	  const int* relative_gaps,
@@ -507,6 +511,63 @@ namespace prattsort{
       );
 
     } //namespace interleaved_lifted_galloping_kernels
+
+    namespace async_interleaved_lifted_galloping_kernels{
+
+      int determine_convex_overlap(
+	  const int* const host_gaps,
+	  const int ngaps,
+	  const int base_gap
+      );
+
+      int  calculate_total_buffer_size_bytes(
+	  const int * relative_gaps,
+	  int nrelative_gaps,
+	  int nthreads_per_chain,
+	  int nchains_per_block
+      );
+
+      int determine_dynamic_plow_footprint(
+	  const int* relative_gaps,
+	  int nrelative_gaps,
+	  int nthreads_per_chain
+      );
+
+
+
+      void sort_plow_blocked_blocked(
+	  cudaStream_t stream,
+	  float* list_start,
+	  int list_size,
+	  int base_gap,
+	  int* relative_gaps,
+	  const int* relative_gaps_host,
+	  int nrelative_gaps,
+	  MacroTileSeries tile_series,
+	  int chain_offset,
+	  int nchains_per_block,
+	  int nthreads_per_chain,
+	  dim3 grid
+      );
+
+
+
+      void sort_plow_convex_convex(
+	  cudaStream_t stream,
+	  float* list_start,
+	  int list_size,
+	  int base_gap,
+	  int* relative_gaps,
+	  const int* relative_gaps_host,
+	  int nrelative_gaps,
+	  MacroTileSeries tile_series,
+	  int chain_offset,
+	  int nchains_per_block,
+	  int nthreads_per_chain,
+	  dim3 grid
+      );
+
+    } //namespace async_interleaved_lifted_galloping_kernels
 
   } // namespace internal
 } // namespace prattsort
