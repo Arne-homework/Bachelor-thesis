@@ -2470,24 +2470,11 @@ static void BM_plow_combined_async_interleaved_lifted_galloping_kernels_e20M(ben
 
 using tuple_t = std::tuple<int,int, int>;
 
-const static std::array<tuple_t, 17> raster{{
-    {0,1001,4},
-      {1,1001,4},
-	{2,301,2},
-	  {3,301,2},
-	    {4,301,2},
-	      {5,301,2},
-		{6,301,2},
-		  {7,301,2},
-		    {8,41,2},
-		      {9,41,2},
-			{10,41,2},
-			  {11,41,2},
-			    {12,41,2},
-			      {13,41,2},
-				{14,11,2},
-				  {15,11,2},
-				    {16,11,2}
+const static std::array<tuple_t, 4> raster{{
+    {2*2,1001,12},
+      {2*2*2*2*2 *2,301,2},
+	{2*2*2*2*2 *2*2*2*2*2 *2*2*2,41,2},
+	  {2*2*2*2*2 *2*2*2*2*2 *2*2*2*2*2 *2,11,2},
       }};
 
 
@@ -2514,19 +2501,21 @@ static void ArgumentsForCombinedPlow2(benchmark::internal::Benchmark* benchmark)
   const std::array<int, 6> nthreads_per_chain_array = {{1,2,4,8,16,32}};
   const int pow3 = 0;
   for(const auto & control: raster){
-    auto [pow2,maxval,step] = control;
-    for(int pow3=0; std::pow(2.0,pow2)*std::pow(3.0,pow3)*approx_plow_size <nelements ; ++pow3  ){
-      for(const int nthreads_per_block: nthreads_per_block_array){
-
-	for (const int nthreads_per_chain: nthreads_per_chain_array){
-	  const int nchains_per_block = nthreads_per_block/nthreads_per_chain;
+    auto [maxgap,maxval,step] = control;
+    for (int pow2=0; std::pow(2.0,pow2)*1 <= maxgap; ++pow2 ){ 
+      for(int pow3=0;std::pow(2.0,pow2)*std::pow(3.0,pow3) <=  maxgap ; ++pow3  ){
+	for(const int nthreads_per_block: nthreads_per_block_array){
 	  
-	  if(nthreads_per_block%nthreads_per_chain!=0 // only needed when nthreads per_block is not 32 or 64
-	     or nchains_per_block > std::pow(2.0,pow2)*std::pow(3.0,pow3)){
+	  for (const int nthreads_per_chain: nthreads_per_chain_array){
+	    const int nchains_per_block = nthreads_per_block/nthreads_per_chain;
 	    
-	  } else {
-	    for(int nmacro_tiles = 1; nmacro_tiles<=maxval ; nmacro_tiles += step){
-	      benchmark->Args({pow2,pow3,nchains_per_block,nthreads_per_block,nmacro_tiles});
+	    if(nthreads_per_block%nthreads_per_chain!=0 // only needed when nthreads per_block is not 32 or 64
+	       or nchains_per_block > std::pow(2.0,pow2)*std::pow(3.0,pow3)){
+	      
+	    } else {
+	      for(int nmacro_tiles = 1; nmacro_tiles<=maxval ; nmacro_tiles += step){
+		benchmark->Args({pow2,pow3,nchains_per_block,nthreads_per_block,nmacro_tiles});
+	      }
 	    }
 	  }
 	}

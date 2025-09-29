@@ -38,7 +38,7 @@ if __name__ == "__main__":
         tables[pow2].add_tuple(
             nthreads_per_chain,
             nmacro_tiles,
-            math.floor(ms_from_ns(benchmark["real_time"])*10)/10
+            math.floor(ms_from_ns(benchmark["real_time"])*100)/100
         )
 
     for pow2,table in tables.items():

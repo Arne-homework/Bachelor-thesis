@@ -212,7 +212,23 @@ namespace prattsort{
 	template <int thread_block_tile_size>
 	using thread_tile_T = cg::template thread_block_tile<thread_block_tile_size , cg::thread_block> ;
 
-	    
+
+
+		/** @brief copies gaps from device memory to a buffer (in shared_memory)
+	 *
+	 */
+	void __device__ copy_gaps(
+	    const int * const gaps_list,
+	    const int ngaps,
+	    int * const gaps_buffer
+	){
+	  for (int igap=0; igap<ngaps; igap++){
+	    *(gaps_buffer+igap) = *(gaps_list+igap);
+	  }
+	}
+
+
+
 	/** @brief implements a simple pass
 	 *
 	 * uses a galloping kernels 
@@ -259,8 +275,14 @@ namespace prattsort{
 	  using thread_tile_t = thread_tile_T<nthreads_per_chain>;
 	  //int threadid = threadIdx.x + blockDim.x*blockIdx.x; // the id of the current thread in the microtile 
 	  // we use shared memory as a manually managed buffers
-	  // this 
-	  extern __shared__ float buffers[];
+	  // this
+	  static_assert(sizeof(float)==sizeof(int));
+	  extern __shared__ char memory[];
+	  int * gaps_buffer = reinterpret_cast<int*>(memory);
+	  float * buffers = reinterpret_cast<float*>(memory+ngaps*sizeof(int));
+
+	  copy_gaps(gaps,ngaps, gaps_buffer);
+	  
 	  cg::thread_block block_group = cg::this_thread_block();
 	  thread_tile_t thread_tile = cg::tiled_partition<nthreads_per_chain, cg::thread_block>(block_group);
 
@@ -289,7 +311,7 @@ namespace prattsort{
 	    for (int i=ngaps-1; i >=0 ; --i){
 	      pass_galloping_kernels<nthreads_per_chain>(thread_tile,
 							 buffer,
-							 gaps[i],
+							 gaps_buffer[i],
 							 nelements_in_chain);
 	    } 
 	    if(thread_tile.thread_rank()==0){
@@ -415,7 +437,7 @@ namespace prattsort{
 
       // calculate the amount of shared memory needed.
       int shared_memory = 
-	buffer_size_per_chain(max_number_of_elements_in_chain(list_size,base_gap))*nthreads_per_block*sizeof(float);
+	buffer_size_per_chain(max_number_of_elements_in_chain(list_size,base_gap))*nthreads_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
 	
       simple_config::sort<<<
 	nblocks,
@@ -445,7 +467,7 @@ namespace prattsort{
 
       // calculate the amount of shared memory needed.
       // its the same as for simple configuration
-      int shared_memory = buffer_size_per_chain(max_number_of_elements_in_chain(list_size,base_gap))*nthreads_per_block*sizeof(float);
+      int shared_memory = buffer_size_per_chain(max_number_of_elements_in_chain(list_size,base_gap))*nthreads_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
       galloping_kernel::sort<<<
 	nblocks,
 	  nthreads_per_block,
@@ -478,7 +500,7 @@ namespace prattsort{
       int shared_memory;
       switch(nthreads_per_chain) {
       case 1:
-	shared_memory = buffer_size_per_chain<1>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	shared_memory = buffer_size_per_chain<1>(nelements_per_chain)*nchains_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
         tiled_block_with_galloping_kernel::sort<1><<<
 	  nblocks,
 	    nchains_per_block*nthreads_per_chain,
@@ -491,7 +513,7 @@ namespace prattsort{
 		base_gap);
 	break;
       case 2:
-	shared_memory = buffer_size_per_chain<2>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	shared_memory = buffer_size_per_chain<2>(nelements_per_chain)*nchains_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
 	  tiled_block_with_galloping_kernel::
 	  sort<2>
 	  <<<
@@ -506,7 +528,7 @@ namespace prattsort{
 		  base_gap);
 	break;
       case 4:
-	shared_memory = buffer_size_per_chain<4>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	shared_memory = buffer_size_per_chain<4>(nelements_per_chain)*nchains_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
 	tiled_block_with_galloping_kernel::sort<4><<<
 	  nblocks,
 	    nchains_per_block*nthreads_per_chain,
@@ -519,7 +541,7 @@ namespace prattsort{
 		base_gap);
 	break;
       case 8:
-	shared_memory = buffer_size_per_chain<8>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	shared_memory = buffer_size_per_chain<8>(nelements_per_chain)*nchains_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
 	tiled_block_with_galloping_kernel::sort<8><<<
 	  nblocks,
 	    nchains_per_block*nthreads_per_chain,
@@ -532,7 +554,7 @@ namespace prattsort{
 		base_gap);
 	break;
       case 16:
-	shared_memory = buffer_size_per_chain<16>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	shared_memory = buffer_size_per_chain<16>(nelements_per_chain)*nchains_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
 	tiled_block_with_galloping_kernel::sort<16><<<
 	  nblocks,
 	    nchains_per_block*nthreads_per_chain,
@@ -545,7 +567,7 @@ namespace prattsort{
 		base_gap);
 	break;
       case 32:
-	shared_memory = buffer_size_per_chain<32>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	shared_memory = buffer_size_per_chain<32>(nelements_per_chain)*nchains_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
 	tiled_block_with_galloping_kernel::sort<32><<<
 	  nblocks,
 	    nchains_per_block*nthreads_per_chain,
@@ -582,7 +604,7 @@ namespace prattsort{
       int shared_memory;
       switch(nthreads_per_chain) {
       case 1:
-	shared_memory = buffer_size_per_chain<1>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	shared_memory = buffer_size_per_chain<1>(nelements_per_chain)*nchains_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
 	tiled_block::sort<1><<<
 	  nblocks,
 	    nchains_per_block*nthreads_per_chain,
@@ -595,7 +617,7 @@ namespace prattsort{
 		base_gap);
 	break;
       case 2:
-	shared_memory = buffer_size_per_chain<2>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	shared_memory = buffer_size_per_chain<2>(nelements_per_chain)*nchains_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
 	  tiled_block::
 	  sort<2>
 	  <<<
@@ -610,7 +632,7 @@ namespace prattsort{
 		  base_gap);
 	break;
       case 4:
-	shared_memory = buffer_size_per_chain<4>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	shared_memory = buffer_size_per_chain<4>(nelements_per_chain)*nchains_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
 	tiled_block::sort<4><<<
 	  nblocks,
 	    nchains_per_block*nthreads_per_chain,
@@ -623,7 +645,7 @@ namespace prattsort{
 		base_gap);
 	break;
       case 8:
-	shared_memory = buffer_size_per_chain<8>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	shared_memory = buffer_size_per_chain<8>(nelements_per_chain)*nchains_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
 	tiled_block::sort<8><<<
 	  nblocks,
 	    nchains_per_block*nthreads_per_chain,
@@ -636,7 +658,7 @@ namespace prattsort{
 		base_gap);
 	break;
       case 16:
-	shared_memory = buffer_size_per_chain<16>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	shared_memory = buffer_size_per_chain<16>(nelements_per_chain)*nchains_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
 	tiled_block::sort<16><<<
 	  nblocks,
 	    nchains_per_block*nthreads_per_chain,
@@ -649,7 +671,7 @@ namespace prattsort{
 		base_gap);
 	break;
       case 32:
-	shared_memory = buffer_size_per_chain<32>(nelements_per_chain)*nchains_per_block*sizeof(float);
+	shared_memory = buffer_size_per_chain<32>(nelements_per_chain)*nchains_per_block*sizeof(float)+nrelative_gaps*sizeof(int);
 	tiled_block::sort<32><<<
 	  nblocks,
 	    nchains_per_block*nthreads_per_chain,
